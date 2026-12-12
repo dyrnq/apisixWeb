@@ -314,13 +314,13 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
-            <version>13.13.0</version>
+            <version>13.14.0</version>
         </dependency>
 
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-mysql</artifactId>
-            <version>13.13.0</version>
+            <version>13.14.0</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.shredzone.acme4j/acme4j-client -->
@@ -364,7 +364,7 @@
         <dependency>
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
-            <version>3.54.1.0</version>
+            <version>3.55.0.0</version>
         </dependency>
         <!-- https://mvnrepository.com/artifact/com.fasterxml.jackson.dataformat/jackson-dataformat-yaml -->
         <dependency>
