@@ -8,7 +8,7 @@ repo="${repo:-dyrnq}"
 image_name="${image_name:-apisixweb}"
 platforms="${platforms:-linux/amd64,linux/arm64/v8}"
 curl_opts="${curl_opts:-}"
-S6_OVERLAY_VERSION=3.2.0.2
+S6_OVERLAY_VERSION=3.2.3.2
 
 while [ $# -gt 0 ]; do
     case "$1" in

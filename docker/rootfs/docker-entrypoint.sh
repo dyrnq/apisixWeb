@@ -4,7 +4,7 @@ set -eo pipefail
 
 
 _main() {
-touch /etc/s6-overlay/s6-rc.d/user/contents.d/apisixweb
+touch /etc/s6-overlay/user-bundles.d/user/contents.d/apisixweb
 exec /init
 }
 
