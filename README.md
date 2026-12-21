@@ -13,6 +13,7 @@
     - [install jdk](#install-jdk)
     - [install apisix](#install-apisix)
     - [run apisixWeb](#run-apisixweb)
+  - [e2e test](#e2e-test)
 
 <!-- /TOC -->
 
@@ -207,3 +208,32 @@ Supports environment variables
 | SPRING_DATASOURCE_PASSWORD           | Database password                             |                  |
 | JWT_SECRET                           | jwt secret                                    |                  |
 | SERVER_SESSION_TIMEOUT                | session timeout                               | 7200             |
+
+## e2e test
+
+The cases under `scripts/e2e/` drive apisixWeb through its own REST api and then
+check what that did to apisix: the admin api has to show the change and the
+proxy port has to serve the traffic.
+
+```bash
+# needs docker, a jdk 21 and the ports 2379, 2380, 9080, 9100, 9180, 9443,
+# 19000, 19001 and 28080 free
+./scripts/e2e/run-e2e.sh
+
+# a single case
+./scripts/e2e/run-e2e.sh 04
+```
+
+The suite starts etcd, apisix, an upstream, an object storage and apisixWeb
+itself, and removes them again when it is done.
+
+| Variable                 | Meaning                                                     |
+|--------------------------|-------------------------------------------------------------|
+| E2E_JAR                  | the apisixWeb jar to test, built from target/ when missing   |
+| E2E_ETCD_PORT            | the port etcd listens on, 2379 by default                    |
+| E2E_ETCD_PEER_PORT       | the peer port of etcd, 2380 by default                       |
+| E2E_SKIP_SILO=1          | leave the object storage out of the stack                    |
+| E2E_KEEP_STACK=1         | keep the containers running after the suite                  |
+
+The `e2e` workflow runs the same suite: on every push to `main` or to a
+`feat/**` branch, on every pull request, and on demand from the Actions tab.

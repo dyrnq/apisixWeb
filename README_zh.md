@@ -13,6 +13,7 @@
     - [安装 jdk](#安装-jdk)
     - [安装 apisix](#安装-apisix)
     - [运行 apisixWeb](#运行-apisixweb)
+  - [e2e 测试](#e2e-测试)
 
 <!-- /TOC -->
 
@@ -206,3 +207,30 @@ Supports environment variables
 | SPRING_DATASOURCE_PASSWORD           | Database password                             |                   |
 | JWT_SECRET                           | jwt secret                                    |                   |
 | SERVER_SESSION_TIMEOUT                | session timeout                               | 7200              |
+
+## e2e 测试
+
+`scripts/e2e/` 下的测试用例通过 apisixWeb 自己的 REST 接口下发配置，然后检查这些配置在
+apisix 上的效果：管理接口里能查到变更，代理端口上也能真正跑通流量。
+
+```bash
+# 需要 docker、jdk 21，并保证 2379、2380、9080、9100、9180、9443、19000、
+# 19001、28080 端口空闲
+./scripts/e2e/run-e2e.sh
+
+# 只跑某一个用例
+./scripts/e2e/run-e2e.sh 04
+```
+
+测试会自行拉起 etcd、apisix、一个上游服务、一个对象存储以及 apisixWeb，结束后再把它们清理掉。
+
+| 变量                     | 说明                                          |
+|--------------------------|-----------------------------------------------|
+| E2E_JAR                  | 被测的 apisixWeb jar，缺省用 target/ 下的构建产物 |
+| E2E_ETCD_PORT            | etcd 的监听端口，默认 2379                    |
+| E2E_ETCD_PEER_PORT       | etcd 的对等端口，默认 2380                    |
+| E2E_SKIP_SILO=1          | 不启动对象存储                                |
+| E2E_KEEP_STACK=1         | 测试结束后保留容器                            |
+
+`e2e` 工作流会在每次 push 到 `main` 或 `feat/**` 分支、每次 pull request 时
+自动跑同样的用例，也可以在 Actions 页面手动触发。

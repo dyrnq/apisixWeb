@@ -4,7 +4,9 @@
 
 fun_install_httpbin() {
   docker rm -f go-httpbin &>/dev/null || true ;
-  docker run -d --name=go-httpbin --restart always --network host --ulimit nofile=40000:40000 mccutchen/go-httpbin go-httpbin -port 9991
+  # the image entrypoint is go-httpbin already, a second "go-httpbin" in the
+  # arguments stops the flag parsing and it would listen on 8080
+  docker run -d --name=go-httpbin --restart always --network host --ulimit nofile=40000:40000 mccutchen/go-httpbin -port 9991
 }
 
 

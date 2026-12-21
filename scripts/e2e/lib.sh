@@ -1,0 +1,296 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2086
+# shellcheck disable=SC2016
+
+# ---------------------------------------------------------------------------
+# apisixWeb E2E - shared configuration, HTTP helpers and assertions.
+#
+# This file is sourced by run-e2e.sh and by every script under cases/.
+# It only defines variables and functions, it never runs anything by itself.
+# ---------------------------------------------------------------------------
+
+# --- what we talk to -------------------------------------------------------
+APISIXWEB_URL="${APISIXWEB_URL:-http://127.0.0.1:28080}"
+APISIX_ADMIN_ROOT="${APISIX_ADMIN_ROOT:-http://127.0.0.1:9180}"
+APISIX_ADMIN_URL="${APISIX_ADMIN_URL:-${APISIX_ADMIN_ROOT}/apisix/admin}"
+APISIX_PROXY_URL="${APISIX_PROXY_URL:-http://127.0.0.1:9080}"
+APISIX_API_KEY="${APISIX_API_KEY:-edd1c9f034335f136f87ad84b625c8f1}"
+
+# --- credentials of the seeded admin account --------------------------------
+E2E_USER="${E2E_USER:-admin}"
+E2E_PASS="${E2E_PASS:-admin}"
+E2E_INSTID="${E2E_INSTID:-1}"
+
+# --- session state ----------------------------------------------------------
+E2E_TOKEN="${E2E_TOKEN:-}"
+E2E_HTTP_STATUS=""
+E2E_HTTP_BODY=""
+
+# --- counters ---------------------------------------------------------------
+E2E_ASSERT_OK=0
+E2E_ASSERT_FAIL=0
+E2E_CASE_NAME="${E2E_CASE_NAME:-$(basename "${BASH_SOURCE[1]:-e2e}" .sh)}"
+
+# --- misc -------------------------------------------------------------------
+E2E_TMP_DIR="${E2E_TMP_DIR:-/tmp/apisixweb-e2e}"
+E2E_LOG_DIR="${E2E_LOG_DIR:-${E2E_TMP_DIR}/logs}"
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    E2E_C_GREEN=$'\033[32m'
+    E2E_C_RED=$'\033[31m'
+    E2E_C_YELLOW=$'\033[33m'
+    E2E_C_RESET=$'\033[0m'
+else
+    E2E_C_GREEN=""
+    E2E_C_RED=""
+    E2E_C_YELLOW=""
+    E2E_C_RESET=""
+fi
+
+
+# ---------------------------------------------------------------------------
+# output helpers
+# ---------------------------------------------------------------------------
+
+fun_echo_info() {
+    echo "${E2E_C_YELLOW}==>${E2E_C_RESET} $*"
+}
+
+fun_echo_step() {
+    echo "${E2E_C_GREEN}  ->${E2E_C_RESET} $*"
+}
+
+fun_echo_warn() {
+    echo "${E2E_C_YELLOW}WARN${E2E_C_RESET} $*"
+}
+
+fun_echo_error() {
+    echo "${E2E_C_RED}ERR${E2E_C_RESET} $*" >&2
+}
+
+
+# ---------------------------------------------------------------------------
+# assertions
+#
+# Every assertion prints one line and bumps a counter. They always return 0 so
+# that a failing expectation does not abort the case under `set -e`; the case
+# keeps running and reports every problem it found.
+# ---------------------------------------------------------------------------
+
+fun_assert_ok() {
+    E2E_ASSERT_OK=$((E2E_ASSERT_OK + 1))
+    echo "${E2E_C_GREEN}[PASS]${E2E_C_RESET} $*"
+}
+
+fun_assert_fail() {
+    E2E_ASSERT_FAIL=$((E2E_ASSERT_FAIL + 1))
+    echo "${E2E_C_RED}[FAIL]${E2E_C_RESET} $*"
+}
+
+# fun_assert_eq <expected> <actual> <message>
+fun_assert_eq() {
+    local expected="$1" actual="$2" message="$3"
+    if [ "$expected" = "$actual" ]; then
+        fun_assert_ok "$message"
+    else
+        fun_assert_fail "$message (expected: '${expected}', actual: '${actual}')"
+    fi
+}
+
+# fun_assert_ne <not_expected> <actual> <message>
+fun_assert_ne() {
+    local unexpected="$1" actual="$2" message="$3"
+    if [ "$unexpected" != "$actual" ]; then
+        fun_assert_ok "$message"
+    else
+        fun_assert_fail "$message (value must not be: '${unexpected}')"
+    fi
+}
+
+# fun_assert_contains <haystack> <needle> <message>
+fun_assert_contains() {
+    local haystack="$1" needle="$2" message="$3"
+    case "$haystack" in
+        *"$needle"*) fun_assert_ok "$message" ;;
+        *) fun_assert_fail "$message (does not contain: '${needle}')" ;;
+    esac
+}
+
+# fun_assert_not_contains <haystack> <needle> <message>
+fun_assert_not_contains() {
+    local haystack="$1" needle="$2" message="$3"
+    case "$haystack" in
+        *"$needle"*) fun_assert_fail "$message (unexpectedly contains: '${needle}')" ;;
+        *) fun_assert_ok "$message" ;;
+    esac
+}
+
+# fun_assert_json <json> <jq-filter> <expected> <message>
+fun_assert_json() {
+    local json="$1" filter="$2" expected="$3" message="$4"
+    local actual
+    actual=$(printf '%s' "$json" | jq -r "$filter" 2>/dev/null || echo "<jq-error>")
+    fun_assert_eq "$expected" "$actual" "$message"
+}
+
+# fun_assert_json_contains <json> <jq-filter> <needle> <message>
+fun_assert_json_contains() {
+    local json="$1" filter="$2" needle="$3" message="$4"
+    local actual
+    actual=$(printf '%s' "$json" | jq -r "$filter" 2>/dev/null || echo "<jq-error>")
+    fun_assert_contains "$actual" "$needle" "$message"
+}
+
+fun_assert_summary() {
+    echo
+    if [ "$E2E_ASSERT_FAIL" -eq 0 ]; then
+        echo "${E2E_C_GREEN}[${E2E_CASE_NAME}] all ${E2E_ASSERT_OK} assertions passed${E2E_C_RESET}"
+        return 0
+    fi
+    echo "${E2E_C_RED}[${E2E_CASE_NAME}] ${E2E_ASSERT_FAIL} of $((E2E_ASSERT_OK + E2E_ASSERT_FAIL)) assertions failed${E2E_C_RESET}"
+    return 1
+}
+
+
+# ---------------------------------------------------------------------------
+# http helpers
+# ---------------------------------------------------------------------------
+
+# fun_b64x2 <plaintext> - the login form expects base64(base64(plaintext))
+fun_b64x2() {
+    printf '%s' "$1" | base64 | tr -d '\n' | base64 | tr -d '\n'
+}
+
+# fun_wait_http <url> [timeout_seconds] - poll until the url answers 2xx/3xx
+fun_wait_http() {
+    local url="$1" timeout="${2:-60}" waited=0 code=""
+    while [ "$waited" -lt "$timeout" ]; do
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$url" 2>/dev/null || true)
+        if [ -n "$code" ] && [ "$code" != "000" ] && [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    fun_echo_error "timed out after ${timeout}s waiting for ${url} (last http code: '${code}')"
+    return 1
+}
+
+# fun_wait_apisix [timeout_seconds] - the admin api answers once etcd is synced
+fun_wait_apisix() {
+    local timeout="${1:-60}" waited=0 code=""
+    while [ "$waited" -lt "$timeout" ]; do
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 \
+            -H "X-API-KEY: ${APISIX_API_KEY}" "${APISIX_ADMIN_URL}/routes" 2>/dev/null || true)
+        if [ "$code" = "200" ]; then
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    fun_echo_error "timed out after ${timeout}s waiting for the apisix admin api (last http code: '${code}')"
+    return 1
+}
+
+# fun_wait_status <url> <expected_code> [timeout_seconds]
+#
+# apisix picks a route up from etcd a moment after it was written, so the
+# proxy is polled instead of being asked once. The wait never fails the case,
+# the assertion that follows reports what was actually answered.
+fun_wait_status() {
+    local url="$1" expected="$2" timeout="${3:-20}" waited=0 code=""
+    while [ "$waited" -lt "$timeout" ]; do
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" 2>/dev/null || true)
+        if [ "$code" = "${expected}" ]; then
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    fun_echo_warn "timed out waiting for ${url} to answer ${expected} (last http code: '${code}')"
+    return 0
+}
+
+# fun_login [user] [pass] - fetch a jwt and remember it in E2E_TOKEN
+fun_login() {
+    local user="${1:-${E2E_USER}}" pass="${2:-${E2E_PASS}}"
+    local body
+    body=$(curl -s -X POST "${APISIXWEB_URL}/token/getToken" \
+        --data-urlencode "name=$(fun_b64x2 "$user")" \
+        --data-urlencode "pass=$(fun_b64x2 "$pass")" 2>/dev/null || true)
+
+    if [ "$(printf '%s' "$body" | jq -r '.code' 2>/dev/null || echo '')" != "200" ]; then
+        fun_echo_error "login failed for user '${user}': ${body}"
+        return 1
+    fi
+
+    E2E_TOKEN=$(printf '%s' "$body" | jq -r '.data')
+    if [ -z "$E2E_TOKEN" ] || [ "$E2E_TOKEN" = "null" ]; then
+        fun_echo_error "login returned no token: ${body}"
+        return 1
+    fi
+    return 0
+}
+
+# fun_http_capture <curl-args...>
+#
+# Runs curl exactly once and keeps the status code in E2E_HTTP_STATUS and the
+# body in E2E_HTTP_BODY. Every helper below goes through this one, a request
+# must never be sent twice: a delete would then hit a resource that is already
+# gone.
+fun_http_capture() {
+    local out_file="${E2E_TMP_DIR}/.http-body"
+    mkdir -p "${E2E_TMP_DIR}"
+    E2E_HTTP_STATUS=$(curl -s -o "${out_file}" -w '%{http_code}' "$@" 2>/dev/null || true)
+    E2E_HTTP_BODY=$(cat "${out_file}" 2>/dev/null || echo "")
+}
+
+# fun_api_get <path> - authenticated GET against apisixWeb
+fun_api_get() {
+    local path="$1"
+    fun_http_capture --max-time 15 \
+        -H "Cookie: TOKEN=${E2E_TOKEN}; INSTID=${E2E_INSTID}" \
+        "${APISIXWEB_URL}${path}"
+}
+
+# fun_api_post_json <path> <json_body> - authenticated POST with a json body
+fun_api_post_json() {
+    local path="$1" body="$2"
+    fun_http_capture --max-time 30 \
+        -X POST -H "Content-Type: application/json" \
+        -H "Cookie: TOKEN=${E2E_TOKEN}; INSTID=${E2E_INSTID}" \
+        --data-binary "$body" \
+        "${APISIXWEB_URL}${path}"
+}
+
+# fun_api_post_form <path> <urlencoded_body> - authenticated POST, form encoded
+fun_api_post_form() {
+    local path="$1" body="$2"
+    fun_http_capture --max-time 30 \
+        -X POST -H "Content-Type: application/x-www-form-urlencoded" \
+        -H "Cookie: TOKEN=${E2E_TOKEN}; INSTID=${E2E_INSTID}" \
+        --data-binary "$body" \
+        "${APISIXWEB_URL}${path}"
+}
+
+# fun_apisix_get <path-under-/apisix/admin> - read the apisix admin api directly
+fun_apisix_get() {
+    local path="$1"
+    fun_http_capture --max-time 15 \
+        -H "X-API-KEY: ${APISIX_API_KEY}" \
+        "${APISIX_ADMIN_URL}${path}"
+}
+
+# fun_apisix_del <path-under-/apisix/admin> - remove a resource from apisix
+fun_apisix_del() {
+    local path="$1"
+    fun_http_capture --max-time 15 \
+        -X DELETE -H "X-API-KEY: ${APISIX_API_KEY}" \
+        "${APISIX_ADMIN_URL}${path}"
+}
+
+# fun_proxy_get <path> - call the apisix data plane
+fun_proxy_get() {
+    local path="$1"
+    fun_http_capture --max-time 15 "${APISIX_PROXY_URL}${path}"
+}

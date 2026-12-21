@@ -2,7 +2,11 @@
 # shellcheck disable=SC2086
 # shellcheck disable=SC2016
 
-minio_image="${minio_image:-minio/minio:RELEASE.2022-11-29T23-40-49Z}"
+# the minio images are abandoned, the objects are served by silo now - the
+# community successor of minio. It keeps the minio cli and the minio
+# environment variables, so only the images change here.
+minio_image="${minio_image:-pgsty/silo:RELEASE.2026-12-16T00-00-00Z}"
+mc_image="${mc_image:-pgsty/mc:RELEASE.2026-12-16T00-00-00Z}"
 
 fun_install_minio(){
 docker rm -f minio 2>/dev/null || true
@@ -19,14 +23,14 @@ ${minio_image} server /data --address ":19000" --console-address ":19001"
 
 sleep 5s;
 
-docker run -i --rm --network host --entrypoint '' minio/mc bash<<EOF
+docker run -i --rm --network host --entrypoint '' ${mc_image} bash<<EOF
 mc alias set myminio http://localhost:19000 minioadmin minioadmin;
 mc admin user svcacct add --access-key "u5SybesIDVX9b6Pk" --secret-key "lOpH1v7kdM6H8NkPu1H2R6gLc9jcsmWM" myminio minioadmin 2>/dev/null || true;
 EOF
 
 
 
-docker run -i --rm --network host --entrypoint '' minio/mc bash<<EOF
+docker run -i --rm --network host --entrypoint '' ${mc_image} bash<<EOF
 mc alias set myminio http://localhost:19000 minioadmin minioadmin;
 mc mb myminio/test 2>/dev/null || true;
 mc anonymous set download myminio/test;
