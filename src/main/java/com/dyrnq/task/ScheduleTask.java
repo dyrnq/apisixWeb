@@ -29,7 +29,8 @@ public class ScheduleTask {
     HomeDir homeDir;
 
     // 续签证书
-    @Scheduled(cron = "0 0 2 * * ?")
+    // 任务名决定了它可以被 solon.scheduling.job.cert-renew.cron 改写
+    @Scheduled(name = "cert-renew", cron = "0 0 2 * * ?")
     public void certTasks() {
         Act1<MapperWhereQ> condition = mapperWhereQ -> {
             mapperWhereQ.whereEq("renew", 1);
@@ -38,13 +39,21 @@ public class ScheduleTask {
         Long now = System.currentTimeMillis();
         for (Cert cert : list) {
             Long exp = cert.getNotAfter();
-            // 提前6天覆盖证书
+            if (exp == null) {
+                // 没有签发过的证书无从谈起续签
+                continue;
+            }
+            // 提前6天覆盖证书：只有快要到期（6天以内）的证书才需要续签
             Long exp1 = Long.sum(now, 6 * 24 * 60 * 60 * 1000L);
-            if (exp > exp1) {
+            if (exp < exp1) {
                 try {
                     certService.renew(cert);
+                    // 续签之后要把新的证书和到期时间写回数据库，
+                    // 否则库里一直是最早那张证书，到期时间和续签的判断也都读到旧值
+                    certMapper.updateById(cert, true);
+                    logger.info("renewed the certificate {} , it is valid until {}", cert.getId(), cert.getNotAfter());
                 } catch (Exception e) {
-                    logger.error(e.getMessage());
+                    logger.error(e.getMessage(), e);
                 }
             }
         }

@@ -39,6 +39,11 @@
              whose default is {} (so nothing is excluded) plus an internal Options
              refactor that the upstream changelog calls behaviour-neutral. -->
         <snack4.version>4.0.60</snack4.version>
+        <!-- Flyway 10 split the database support into separate modules. The core
+             jar only knows h2 and sqlite, every other database needs its own
+             module on the classpath - and the modules have to carry the very
+             same version as flyway-core. -->
+        <flyway.version>13.15.0</flyway.version>
     </properties>
     <parent>
         <groupId>org.noear</groupId>
@@ -314,13 +319,21 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
-            <version>13.15.0</version>
+            <version>${flyway.version}</version>
         </dependency>
 
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-mysql</artifactId>
-            <version>13.15.0</version>
+            <version>${flyway.version}</version>
+        </dependency>
+
+        <!-- the postgresql support lives in its own module since flyway 10,
+             without it the datasource cannot be migrated at all -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <version>${flyway.version}</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.shredzone.acme4j/acme4j-client -->
