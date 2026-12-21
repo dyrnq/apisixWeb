@@ -43,10 +43,20 @@ jobs:
           path: target/apisixWeb-*.jar
           if-no-files-found: error
 
+  # the whole suite runs against every database the app supports, one leg per
+  # backend - the legs are independent, they run in parallel on their own
+  # runner and a backend that breaks does not hide the others
   e2e:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    name: e2e (${{ matrix.db }})
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [h2, sqlite, postgresql, mysql57, mysql8]
+    env:
+      E2E_DB: ${{ matrix.db }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -71,6 +81,17 @@ jobs:
           docker pull pgsty/silo:RELEASE.2026-12-16T00-00-00Z
           docker pull pgsty/mc:RELEASE.2026-12-16T00-00-00Z
 
+      # the database of the leg, the images are the ones of scripts/e2e/database.sh
+      - name: Pull the image of the database (postgres)
+        if: matrix.db == 'postgresql'
+        run: docker pull postgres:16-alpine
+      - name: Pull the image of the database (mysql 5.7)
+        if: matrix.db == 'mysql57'
+        run: docker pull mysql:5.7
+      - name: Pull the image of the database (mysql 8.4)
+        if: matrix.db == 'mysql8'
+        run: docker pull mysql:8.4
+
       - name: Run the e2e suite
         run: ./scripts/e2e/run-e2e.sh
 
@@ -78,74 +99,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-logs
-          path: /tmp/apisixweb-e2e/logs
-          if-no-files-found: ignore
-
-  e2e-db:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: apisixweb
-          POSTGRES_PASSWORD: apisixweb
-          POSTGRES_DB: apisixweb
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U apisixweb -d apisixweb"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-      mysql:
-        image: mysql:5.7
-        env:
-          MYSQL_ROOT_PASSWORD: apisixweb
-          MYSQL_DATABASE: apisixweb
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -papisixweb"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Download the jar
-        uses: actions/download-artifact@v4
-        with:
-          name: apisixweb-jar
-          path: target
-
-      # the migrations have to run on every database the app supports - a
-      # database that is skipped silently looks like it works, the tables are
-      # simply not there
-      - name: Check the databases
-        run: |
-          E2E_DB_MODE=external \
-          PG_URL="jdbc:postgresql://127.0.0.1:5432/apisixweb" \
-          PG_USER=apisixweb \
-          PG_PASS=apisixweb \
-          MYSQL_URL="jdbc:mysql://127.0.0.1:3306/apisixweb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai" \
-          MYSQL_USER=root \
-          MYSQL_PASS=apisixweb \
-          ./scripts/e2e/verify-databases.sh
-
-      - name: Upload the logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-db-logs
+          name: e2e-logs-${{ matrix.db }}
           path: /tmp/apisixweb-e2e/logs
           if-no-files-found: ignore

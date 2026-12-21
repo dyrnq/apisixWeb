@@ -228,6 +228,7 @@ apisix 上的效果：管理接口里能查到变更，代理端口上也能真�
 | 变量                     | 说明                                          |
 |--------------------------|-----------------------------------------------|
 | E2E_JAR                  | 被测的 apisixWeb jar，缺省用 target/ 下的构建产物 |
+| E2E_DB                   | 这一条腿用的数据库，默认 h2                   |
 | E2E_ETCD_PORT            | etcd 的监听端口，默认 2379                    |
 | E2E_ETCD_PEER_PORT       | etcd 的对等端口，默认 2380                    |
 | E2E_SKIP_SILO=1          | 不启动对象存储                                |
@@ -238,23 +239,27 @@ apisix 上的效果：管理接口里能查到变更，代理端口上也能真�
 
 ### 数据库
 
-app 支持的每种数据库都有自己的检查脚本：迁移脚本必须在每种数据库上都能跑通，
-app 也必须能在它们建出来的表结构上正常启动。
+整套用例会在 app 支持的每一种数据库上跑一遍——一种后端一条腿。迁移脚本、ORM
+生成的 SQL、用例里的查询，在每种后端上都得跑通：只问一句"app 能不能起来"
+的后端，业务逻辑照样可能是坏的。
 
 ```bash
-# 需要 docker、jdk 21，并保证 35432、33306、38081、38082、38083 端口空闲
-./scripts/e2e/verify-databases.sh
+# 只跑一条腿，默认 h2
+E2E_DB=postgresql ./scripts/e2e/run-e2e.sh
+
+# 全部跑一遍，一条接一条
+E2E_DB=all ./scripts/e2e/run-e2e.sh
 ```
 
-脚本会在 docker 里起一个 postgres 和一个 mysql 5.7，让 app 去迁移它们，再向 app
-索要迁移里带出来的数据——初始化的管理员账号和初始化的实例。迁移被悄悄跳过的
-数据库看起来一切正常，其实表根本没建。
+| 腿         | `spring.database.type` | 数据库                                   |
+|------------|------------------------|------------------------------------------|
+| h2         | h2                     | project home 里的嵌入文件                |
+| sqlite     | sqlite                 | project home 里的嵌入文件                |
+| postgresql | postgresql             | docker 里的 postgres:16-alpine，端口 35432 |
+| mysql57    | mysql                  | docker 里的 mysql:5.7，端口 33306         |
+| mysql8     | mysql                  | docker 里的 mysql:8.4，端口 33307         |
 
-| 变量                                 | 说明                                    |
-|--------------------------------------|-----------------------------------------|
-| E2E_JAR                             | 被测的 apisixWeb jar，缺省用 target/ 下的构建产物 |
-| E2E_DB_MODE=external                | 用环境里的数据库，不用 docker 拉起       |
-| PG_URL / PG_USER / PG_PASS          | postgres 连接信息                        |
-| MYSQL_URL / MYSQL_USER / MYSQL_PASS | mysql 连接信息                           |
+每条腿都自己起一套栈，数据库不挂 volume，所以迁移每次都跑在空库上，一条腿也
+不会看到上一条腿留下的东西。
 
-`e2e` 工作流里的 `e2e-db` 任务用 Actions 的 service 容器跑同样的脚本。
+`e2e` 工作流把同样的用例拆成五条腿并行跑——一种后端一条腿，各占一台 runner。
