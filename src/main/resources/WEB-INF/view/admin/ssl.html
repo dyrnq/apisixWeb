@@ -93,7 +93,7 @@
           <!--            </div>-->
 
           <div class="layui-form-item" id="div_id">
-            <input type="text" name="id" id="id" class="layui-input" placeholder="${i18n.get("sslStr.id")}" />
+            <input type="text" name="id" id="id" class="layui-input" placeholder='${i18n.get("sslStr.id")}' />
           </div>
 
           <div class="layui-row">
@@ -155,7 +155,9 @@
             <!--                    <button type="button" class="layui-btn layui-btn-normal" id="upload-cert">${i18n.get("sslStr.certFile")}</button>-->
             <!--                </div>-->
             <div class="layui-input-inline short">
-              <button type="button" class="layui-btn layui-btn-normal" id="upload-cert">${i18n.get("sslStr.certFile")}</button>
+              <button type="button" class="layui-btn layui-btn-normal" id="upload-cert">
+                ${i18n.get("sslStr.certFile")}
+              </button>
             </div>
           </div>
 
@@ -163,7 +165,9 @@
             <label class="layui-form-label">${i18n.get("sslStr.keyFile")}</label>
 
             <div class="layui-input-inline short">
-              <button type="button" class="layui-btn layui-btn-normal" id="upload-key">${i18n.get("sslStr.keyFile")}</button>
+              <button type="button" class="layui-btn layui-btn-normal" id="upload-key">
+                ${i18n.get("sslStr.keyFile")}
+              </button>
             </div>
 
             <!--                <div class="layui-input-block">-->
@@ -175,7 +179,9 @@
             <label class="layui-form-label">${i18n.get("sslStr.clientCaFile")}</label>
 
             <div class="layui-input-inline short">
-              <button type="button" class="layui-btn layui-btn-normal" id="upload-client-ca">${i18n.get("sslStr.clientCaFile")}</button>
+              <button type="button" class="layui-btn layui-btn-normal" id="upload-client-ca">
+                ${i18n.get("sslStr.clientCaFile")}
+              </button>
             </div>
           </div>
 
@@ -202,7 +208,9 @@
           <i class="layui-icon  layui-icon-upload-drag"></i>
         </button>
 
-        <button class="layui-btn layui-btn-sm" lay-event="getCheckData" style="display: none">获取选中行数据</button>
+        <button class="layui-btn layui-btn-sm" lay-event="getCheckData" style="display: none">
+          ${i18n.get("commonStr.getCheckData")}
+        </button>
         <button class="layui-btn layui-btn-sm" lay-event="more">
           ${i18n.get("commonStr.batch")}<i class="layui-icon layui-icon-down layui-font-12"></i>
         </button>

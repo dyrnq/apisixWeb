@@ -146,7 +146,7 @@ layui.use(function () {
     layer.open({
       type: 1,
       area: ['800px', '600px'],
-      title: 'Add',
+      title: commonStr.add,
       content: $('#windowDiv'),
       anim: 'slideRight',
       shade: 0.6, // 遮罩透明度
@@ -229,7 +229,7 @@ layui.use(function () {
     elem: '#demo',
     height: 620,
     url: ctx + '/api/inst', //数据接口
-    title: '用户表',
+    title: instStr.table,
     page: true, //开启分页
     limit: default_limit,
     limits: cfg.pageLimits,
@@ -240,7 +240,7 @@ layui.use(function () {
       'print',
       {
         //自定义头部工具栏右侧图标。如无需自定义，去除该参数即可
-        title: '提示',
+        title: commonStr.tips,
         layEvent: 'LAYTABLE_TIPS',
         icon: 'layui-icon-tips',
       },
@@ -250,10 +250,10 @@ layui.use(function () {
       [
         //表头
         { type: 'checkbox', fixed: 'left' },
-        { field: 'id', title: 'id', width: 100, sort: true, fixed: 'left', totalRowText: '合计：' },
-        { field: 'name', title: 'name' },
-        { field: 'url', title: 'url', sort: true },
-        { field: 'upstream', title: 'operation', fixed: 'right', templet: addLink },
+        { field: 'id', title: commonStr.id, width: 100, sort: true, fixed: 'left', totalRowText: commonStr.total },
+        { field: 'name', title: commonStr.name },
+        { field: 'url', title: instStr.url, sort: true },
+        { field: 'upstream', title: commonStr.operation, fixed: 'right', templet: addLink },
       ],
     ],
     done: function (res, curr, count) {
@@ -342,7 +342,7 @@ layui.use(function () {
         layer.open({
           type: 1,
           area: ['800px', '600px'],
-          title: 'Add',
+          title: commonStr.add,
           content: $('#windowDiv'),
           anim: 'slideRight',
           shade: 0.6, // 遮罩透明度
@@ -410,7 +410,7 @@ layui.use(function () {
             layer.open({
               type: 1,
               area: ['800px', '600px'],
-              title: 'Edit',
+              title: commonStr.edit,
               content: $('#windowDiv'),
               anim: 'slideRight',
               shade: 0.6, // 遮罩透明度
@@ -441,7 +441,7 @@ layui.use(function () {
       layer.open({
         type: 1,
         area: ['500px', '300px'],
-        title: 'import data',
+        title: commonStr.importData,
         content: $('#guideDiv'),
         anim: 'slideRight',
         shade: 0.6, // 遮罩透明度
@@ -456,7 +456,7 @@ layui.use(function () {
       layer.open({
         type: 1,
         area: ['500px', '300px'],
-        title: '输出格式',
+        title: commonStr.outputFormat,
         content: $('#exportDiv'),
         anim: 'slideRight',
         shade: 0.6, // 遮罩透明度
@@ -502,7 +502,7 @@ layui.use(function () {
             layer.open({
               type: 1,
               area: ['800px', '600px'],
-              title: 'Config',
+              title: commonStr.config,
               content: $('#configDiv'),
               anim: 'slideRight',
               shade: 0.6, // 遮罩透明度
@@ -595,7 +595,7 @@ layui.use(function () {
 
   //监听Tab切换
   element.on('tab(demo)', function (data) {
-    layer.tips('切换了 ' + data.index + '：' + this.innerHTML, this, {
+    layer.tips(commonStr.switched + ' ' + data.index + ': ' + this.innerHTML, this, {
       tips: 1,
     })
   })

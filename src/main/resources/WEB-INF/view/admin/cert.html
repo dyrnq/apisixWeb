@@ -100,7 +100,7 @@ input[name='param']{
                         <div class="layui-form-item" id="div_id">
                             <label class="layui-form-label">${i18n.get("certStr.id")}</label>
                             <div class="layui-input-block">
-                                <input type="text" name="id" class="layui-input" placeholder="${i18n.get("certStr.idOptional")}">
+                                <input type="text" name="id" class="layui-input" placeholder='${i18n.get("certStr.idOptional")}'>
                             </div>
                         </div>
 
@@ -183,7 +183,7 @@ input[name='param']{
                     <div class="layui-form-item" id="div_domain">
                         <label class="layui-form-label">${i18n.get("certStr.domain")}</label>
                         <div class="layui-input-block">
-                            <input type="text" name="domain" class="layui-input" placeholder="${i18n.get("certStr.idRequired")}">
+                            <input type="text" name="domain" class="layui-input" placeholder='${i18n.get("certStr.idRequired")}'>
                         </div>
                     </div>
                 </div></div>
@@ -192,7 +192,7 @@ input[name='param']{
                     <div class="layui-form-item" id="div_subject">
                         <label class="layui-form-label">${i18n.get("certStr.subject")}</label>
                         <div class="layui-input-block">
-                            <input type="text" name="subject" class="layui-input" placeholder="${i18n.get("certStr.idOptional")}">
+                            <input type="text" name="subject" class="layui-input" placeholder='${i18n.get("certStr.idOptional")}'>
                         </div>
                     </div>
                 </div></div>
@@ -270,7 +270,7 @@ input[name='param']{
                         <label class="layui-form-label">${i18n.get("certStr.aux")} &nbsp;<a href="https://github.com/acmesh-official/acme.sh/wiki/dnsapi#how-to-use-dns-api" target="_blank"><i class="layui-icon layui-icon-question" style="font-size: 14px; color: #1E9FFF;"></i></a>
                         </label>
                         <div class="layui-input-block">
-                            <textarea name="aux" placeholder="${i18n.get("certStr.auxTips")}" class="layui-textarea"></textarea>
+                            <textarea name="aux" placeholder='${i18n.get("certStr.auxTips")}' class="layui-textarea"></textarea>
                         </div>
                     </div>
                 </div></div>
@@ -289,7 +289,7 @@ input[name='param']{
                     <div class="layui-form-item" id="div_renew">
                         <label class="layui-form-label">&nbsp;</label>
                         <div class="layui-input-block">
-                        <input type="checkbox" name="renew" lay-text="${i18n.get("certStr.renewAuto")}" value="checked_value">
+                        <input type="checkbox" name="renew" lay-text='${i18n.get("certStr.renewAuto")}' value="checked_value">
                         </div>
                     </div>
                 </div></div>
@@ -297,7 +297,7 @@ input[name='param']{
                 <div class="layui-col-md3"><div class="grid-demo">
                     <div class="layui-form-item" id="div_issue">
                         <div class="layui-input-block">
-                            <input type="checkbox" name="issue" lay-text="${i18n.get("certStr.issueNow")}" value="checked_value">
+                            <input type="checkbox" name="issue" lay-text='${i18n.get("certStr.issueNow")}' value="checked_value">
                         </div>
                     </div>
                     &nbsp;
@@ -434,7 +434,7 @@ input[name='param']{
     <div class="layui-btn-container">
         <button class="layui-btn layui-btn-sm layui-btn-normal" lay-event="add"><i class="layui-icon  layui-icon-add-1"></i></button>
         <button class="layui-btn layui-btn-sm" lay-event="deleteSelected"><i class="layui-icon  layui-icon-delete"></i></button>
-        <button class="layui-btn layui-btn-sm" lay-event="getCheckData" style="display: none">获取选中行数据</button>
+        <button class="layui-btn layui-btn-sm" lay-event="getCheckData" style="display: none">${i18n.get("commonStr.getCheckData")}</button>
         <button class="layui-btn layui-btn-sm" lay-event="statusAll1" style="display: none">${i18n.get("commonStr.batchEnable")}</button>
         <button class="layui-btn layui-btn-sm" lay-event="statusAll0" style="display: none">${i18n.get("commonStr.batchDisable")}</button>
     </div>

@@ -216,7 +216,7 @@ layui.use(function () {
     layer.open({
       type: 1,
       area: ['1000px', '600px'],
-      title: 'Add',
+      title: commonStr.add,
       content: $('#windowDiv'),
       anim: 'slideRight',
       shade: 0.6, // 遮罩透明度
@@ -259,7 +259,7 @@ layui.use(function () {
     layer.open({
       type: 1,
       area: ['500px', '300px'],
-      title: 'New CA',
+      title: commonStr.newCA,
       content: $('#newDiv'),
       anim: 'slideRight',
       shade: 0.6, // 遮罩透明度
@@ -282,7 +282,7 @@ layui.use(function () {
     layer.open({
       type: 2,
       area: ['1000px', '600px'],
-      title: 'List CA',
+      title: commonStr.listCA,
       content: ctx + '/admin/ca',
       anim: 'slideRight',
       shade: 0.6, // 遮罩透明度
@@ -300,7 +300,7 @@ layui.use(function () {
       data: $('#caForm').serialize(),
       success: function (data) {
         if (data.code == '200') {
-          layer.msg('新建成功')
+          layer.msg(commonStr.success)
           layer.close(global_index)
         } else {
           layer.msg(data.description)
@@ -424,7 +424,7 @@ layui.use(function () {
     elem: '#demo',
     height: 620,
     url: ctx + '/api/cert', //数据接口
-    title: '用户表',
+    title: certStr.table,
     page: true, //开启分页
     limit: default_limit,
     limits: cfg.pageLimits,
@@ -435,7 +435,7 @@ layui.use(function () {
       'print',
       {
         //自定义头部工具栏右侧图标。如无需自定义，去除该参数即可
-        title: '提示',
+        title: commonStr.tips,
         layEvent: 'LAYTABLE_TIPS',
         icon: 'layui-icon-tips',
       },
@@ -445,24 +445,24 @@ layui.use(function () {
       [
         //表头
         { type: 'checkbox', fixed: 'left' },
-        { field: 'id', title: 'id', width: 100, sort: true, fixed: 'left', totalRowText: '合计：' },
-        { field: 'domain', title: 'domain' },
-        { field: 'approachDisplay', title: 'approach' },
-        { field: 'encryptionDisplay', title: 'encry' },
-        { field: 'renew', title: 'renew' },
+        { field: 'id', title: commonStr.id, width: 100, sort: true, fixed: 'left', totalRowText: commonStr.total },
+        { field: 'domain', title: certStr.domain },
+        { field: 'approachDisplay', title: certStr.approach },
+        { field: 'encryptionDisplay', title: certStr.encryption },
+        { field: 'renew', title: certStr.renewAuto },
         {
           field: 'notBefore',
-          title: 'notBefore',
+          title: commonStr.notBefore,
           width: 150,
           templet: "<div>{{!d.notBefore?'':layui.util.toDateString(d.notBefore, 'yyyy-MM-dd HH:mm:ss') }}</div>",
         },
         {
           field: 'notAfter',
-          title: 'notAfter',
+          title: commonStr.notAfter,
           width: 150,
           templet: "<div>{{!d.notAfter?'':layui.util.toDateString(d.notAfter, 'yyyy-MM-dd HH:mm:ss') }}</div>",
         },
-        { field: 'upstream', title: 'operation', fixed: 'right', templet: addLink },
+        { field: 'upstream', title: commonStr.operation, fixed: 'right', templet: addLink },
       ],
     ],
     done: function (res, curr, count) {
@@ -550,7 +550,7 @@ layui.use(function () {
         layer.open({
           type: 1,
           area: ['800px', '600px'],
-          title: 'Add',
+          title: commonStr.add,
           content: $('#windowDiv'),
           anim: 'slideRight',
           shade: 0.6, // 遮罩透明度
@@ -661,7 +661,7 @@ layui.use(function () {
             layer.open({
               type: 1,
               area: ['1000px', '600px'],
-              title: 'Edit',
+              title: commonStr.edit,
               content: $('#windowDiv'),
               anim: 'slideRight',
               shade: 0.6, // 遮罩透明度
@@ -681,7 +681,7 @@ layui.use(function () {
       layer.open({
         type: 2,
         area: ['800px', '600px'],
-        title: 'Dump Cert',
+        title: commonStr.dumpCert,
         content: ctx + '/api/cert/dump/' + obj.data.id,
         anim: 'slideRight',
         shade: 0.6, // 遮罩透明度
@@ -726,7 +726,7 @@ layui.use(function () {
             layer.open({
               type: 1,
               area: ['800px', '600px'],
-              title: 'view',
+              title: commonStr.view,
               content: $('#viewDiv'),
               anim: 'slideRight',
               shade: 0.6, // 遮罩透明度
@@ -747,7 +747,7 @@ layui.use(function () {
 
   //监听Tab切换
   element.on('tab(demo)', function (data) {
-    layer.tips('切换了 ' + data.index + '：' + this.innerHTML, this, {
+    layer.tips(commonStr.switched + ' ' + data.index + ': ' + this.innerHTML, this, {
       tips: 1,
     })
   })

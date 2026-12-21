@@ -27,29 +27,29 @@ layui.use(function () {
     elem: '#demo',
     height: 'auto',
     url: ctx + '/api/ca', //数据接口
-    title: '用户表',
+    title: caStr.table,
     page: true, //开启分页
     toolbar: false,
     totalRow: false, //开启合计行
     cols: [
       [
         //表头
-        { field: 'id', title: 'id', width: 100, sort: true, fixed: 'left', totalRowText: '合计：' },
-        { field: 'title', title: 'title', sort: true },
-        { field: 'subject', title: 'subject' },
+        { field: 'id', title: commonStr.id, width: 100, sort: true, fixed: 'left', totalRowText: commonStr.total },
+        { field: 'title', title: commonStr.title, sort: true },
+        { field: 'subject', title: commonStr.subject },
         {
           field: 'notBefore',
-          title: 'notBefore',
+          title: commonStr.notBefore,
           width: 150,
           templet: "<div>{{!d.notBefore?'':layui.util.toDateString(d.notBefore, 'yyyy-MM-dd HH:mm:ss') }}</div>",
         },
         {
           field: 'notAfter',
-          title: 'notAfter',
+          title: commonStr.notAfter,
           width: 150,
           templet: "<div>{{!d.notAfter?'':layui.util.toDateString(d.notAfter, 'yyyy-MM-dd HH:mm:ss') }}</div>",
         },
-        { field: 'upstream', title: 'operation', fixed: 'right', templet: addLink },
+        { field: 'upstream', title: commonStr.operation, fixed: 'right', templet: addLink },
       ],
     ],
     response: {
@@ -121,7 +121,7 @@ layui.use(function () {
 
   //监听Tab切换
   element.on('tab(demo)', function (data) {
-    layer.tips('切换了 ' + data.index + '：' + this.innerHTML, this, {
+    layer.tips(commonStr.switched + ' ' + data.index + ': ' + this.innerHTML, this, {
       tips: 1,
     })
   })
