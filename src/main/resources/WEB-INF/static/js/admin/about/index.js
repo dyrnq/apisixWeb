@@ -10,12 +10,12 @@ layui.use(function () {
         //标题栏
         {
           field: 'id',
-          title: 'git',
+          title: aboutStr.git,
           templet:
             '<div><a class="layui-table-link" href="https://gitee.com/{{= d.id }}" target="_blank">@{{= d.id }}</a></div>',
         },
-        { field: 'qq', title: 'qq' },
-        { field: 'email', title: 'email' },
+        { field: 'qq', title: aboutStr.qq },
+        { field: 'email', title: aboutStr.email },
       ],
     ],
     data: [

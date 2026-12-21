@@ -84,6 +84,37 @@ commonStr.config     = 配置
 commonStr.editor    = 编辑器
 commonStr.langEn    = English
 commonStr.langZh    = 简体中文
+commonStr.id             = 标识
+commonStr.title          = 标题
+commonStr.subject        = 主体
+commonStr.updateTime     = 更新时间
+commonStr.total          = 合计：
+commonStr.tips           = 提示
+commonStr.list           = 列表
+commonStr.changePass     = 改密
+commonStr.publish        = 发布
+commonStr.verify         = 验证
+commonStr.outputFormat   = 输出格式
+commonStr.importData     = 导入数据
+commonStr.dumpCert       = 导出证书
+commonStr.newCA          = 新建CA
+commonStr.listCA         = CA列表
+commonStr.pluginMetadata = 插件元数据
+commonStr.consumerSchema = 消费者Schema
+commonStr.metadataSchema = 元数据Schema
+commonStr.schema         = Schema
+commonStr.username       = 用户名
+commonStr.email          = 邮箱
+commonStr.priority       = 优先级
+commonStr.type           = 类型
+commonStr.version        = 版本
+commonStr.uri            = 地址
+commonStr.state          = 状态
+commonStr.notBefore      = 生效时间
+commonStr.notAfter       = 过期时间
+commonStr.getCheckData   = 获取选中行数据
+commonStr.on             = 开
+commonStr.switched       = 切换了
 
 loginStr.add         = 添加
 loginStr.authCode    = 身份码
@@ -112,6 +143,10 @@ loginStr.timeFill    = 时间未填写完整
 loginStr.tips        = 密码至少8位，包含大小写字母和数字
 loginStr.title1      = 登录
 loginStr.title2      = 初始化管理员
+loginStr.reqName      = 请填写用户名
+loginStr.reqPass      = 请填写密码
+loginStr.rememberPass = 记住密码
+loginStr.forget       = 忘记密码？
 
 monitorStr.coreCount     = 核心数
 monitorStr.cpuRatio      = cpu利用率
@@ -211,6 +246,7 @@ certStr.auxTips        = 可空,当使用 DNS-01 作为 Challenge 时的环境�
 certStr.title          = 标题
 certStr.content        = 内容
 certStr.id             = 标识
+certStr.table = 证书表
 
 sslStr.label           = 标签
 sslStr.id              = 标识
@@ -219,6 +255,7 @@ sslStr.snis            = SNI 域名
 sslStr.certFile        = 证书文件
 sslStr.keyFile         = 私钥文件
 sslStr.clientCaFile    = 客户端 CA 文件
+sslStr.table = 证书表
 
 instStr.url            = Admin URL
 instStr.apiKey         = Admin API Key
@@ -232,26 +269,32 @@ instStr.yaml           = YAML
 instStr.default        = 默认
 instStr.id             = 标识
 instStr.name           = 名称
+instStr.table = 实例表
 
 userStr.email          = 邮箱
 userStr.phone          = 电话
 userStr.pass           = 密码
 userStr.id             = 标识
 userStr.name           = 用户名
+userStr.table = 用户表
 
 deployStr.title        = 标题
 deployStr.content      = 内容
 deployStr.file         = 文件
 deployStr.upload       = 上传
 deployStr.id           = 标识
+deployStr.table  = 发布记录表
+deployStr.instId = 实例
 
 manifestStr.title      = 标题
 manifestStr.content    = 内容
 manifestStr.id         = 标识
+manifestStr.table = 清单表
 
 credentialStr.consumer           = 消费者
 credentialStr.consumerUsername   = 消费者用户名
 credentialStr.id                 = 凭据标识
+credentialStr.table = 凭据表
 
 headerStr.switchApisix  = 切换 APISIX
 headerStr.officialDocs  = 官方文档
@@ -259,3 +302,62 @@ headerStr.officialCode  = 官方代码库
 headerStr.apisixImage   = APISIX 镜像
 headerStr.apisixWebImage = apisixWeb 镜像
 headerStr.configExample = config.yaml.example
+
+aboutStr.intro      = 项目介绍
+aboutStr.introText1 = 是一个Apisix的webui界面,该项目使用apisix的
+aboutStr.introText2 = 管理API(即数据面API)
+aboutStr.introText3 = 实现了对apisix实例的业务操作!
+aboutStr.features   = 项目主要功能包括
+aboutStr.feature1   = 基于管理API的Route,StreamRoute等增删改查
+aboutStr.feature2   = 多Apisix实例管理
+aboutStr.feature3   = 批量删除规则
+aboutStr.feature4   = 一键清空所有规则
+aboutStr.feature5   = Apisix接口数据导入导出
+aboutStr.feature6   = 结合acme.sh实现DNS-01的证书申请
+aboutStr.feature7   = 结合acme4j实现HTTP-01的证书申请
+aboutStr.feature8   = 自签名证书管理
+aboutStr.feature9   = 过期证书自动续签
+aboutStr.feature10  = 基于yaml文件的发布管理
+aboutStr.tech       = 技术栈
+aboutStr.dev        = 开发人员
+aboutStr.faq        = 常见问题
+aboutStr.faq1       = 如何打开apisix的Admin API?
+aboutStr.faq2       = apisix默认端口有哪些?
+aboutStr.faq3       = 管理API端口
+aboutStr.faq4       = 控制API端口
+aboutStr.faq5       = 指标端口
+aboutStr.faq6       = 流量端口(http)
+aboutStr.faq7       = 流量端口(https)
+aboutStr.faq8       = 流量端口(stream)
+aboutStr.git        = Git
+aboutStr.qq         = QQ
+aboutStr.email      = 邮箱
+
+upstreamStr.table = 上游表
+
+streamRouteStr.table      = 四层路由表
+streamRouteStr.serverAddr = 服务地址
+streamRouteStr.serverPort = 服务端口
+
+serviceStr.table = 服务表
+
+secretStr.table = 密钥表
+secretStr.uri   = 地址
+
+routeStr.table = 路由表
+routeStr.hosts = 主机
+routeStr.uris  = 路径
+
+protoStr.table = Proto表
+
+pluginConfigStr.table = 插件配置表
+
+pluginStr.table = 插件表
+
+globalRuleStr.table = 全局规则表
+
+consumerGroupStr.table = 消费者组表
+
+consumerStr.table = 消费者表
+
+caStr.table = CA表

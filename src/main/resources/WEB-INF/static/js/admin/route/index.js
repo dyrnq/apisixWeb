@@ -89,7 +89,7 @@ layui.use(function () {
     layer.open({
       type: 1,
       area: ['800px', '600px'],
-      title: 'Add',
+      title: commonStr.add,
       content: $('#windowDiv'),
       anim: 'slideRight',
       shade: 0.6, // 遮罩透明度
@@ -201,7 +201,7 @@ layui.use(function () {
     elem: '#demo',
     height: 620,
     url: ctx + '/api/route', //数据接口
-    title: '用户表',
+    title: routeStr.table,
     page: true, //开启分页
     limit: default_limit,
     limits: cfg.pageLimits,
@@ -210,22 +210,22 @@ layui.use(function () {
       'filter',
       'exports',
       'print',
-      { title: '提示', layEvent: 'LAYTABLE_TIPS', icon: 'layui-icon-tips' },
+      { title: commonStr.tips, layEvent: 'LAYTABLE_TIPS', icon: 'layui-icon-tips' },
     ],
     totalRow: false, //开启合计行
     cols: [
       [
         //表头
         { type: 'checkbox', fixed: 'left' },
-        { field: 'id', title: 'id', width: 100, sort: true, fixed: 'left', totalRowText: '合计：' },
-        { field: 'priority', title: 'priority', sort: true },
-        { field: 'name', title: 'name' },
-        { field: 'desc', title: 'desc', hide: defaultHidden },
-        { field: 'host', title: 'host(s)', templet: host },
-        { field: 'uri', title: 'uri(s)', templet: uri },
+        { field: 'id', title: commonStr.id, width: 100, sort: true, fixed: 'left', totalRowText: commonStr.total },
+        { field: 'priority', title: commonStr.priority, sort: true },
+        { field: 'name', title: commonStr.name },
+        { field: 'desc', title: commonStr.descr, hide: defaultHidden },
+        { field: 'host', title: routeStr.hosts, templet: host },
+        { field: 'uri', title: routeStr.uris, templet: uri },
         {
           field: 'createTime',
-          title: 'create_time',
+          title: commonStr.createTime,
           sort: false,
           width: 200,
           templet: "<div>{{layui.util.toDateString(d.createTime*1000, 'yyyy-MM-dd HH:mm:ss')}}</div>",
@@ -233,7 +233,7 @@ layui.use(function () {
         },
         {
           field: 'updateTime',
-          title: 'update_time',
+          title: commonStr.updateTime,
           sort: true,
           width: 200,
           templet: "<div>{{layui.util.toDateString(d.updateTime*1000, 'yyyy-MM-dd HH:mm:ss')}}</div>",
@@ -241,12 +241,11 @@ layui.use(function () {
         },
         {
           field: 'status',
-          title: 'status',
+          title: commonStr.status,
           width: 80,
-          templet:
-            '<input type="checkbox" name="status" value="{{= d.id }}" title="开|" lay-skin="switch" lay-filter="demo-templet-status" {{= d.status == 1 ? "checked" : "" }}>',
+          templet: `<input type="checkbox" name="status" value="{{= d.id }}" title="${commonStr.on}|" lay-skin="switch" lay-filter="demo-templet-status" {{= d.status == 1 ? "checked" : "" }}>`,
         },
-        { field: 'upstream', title: 'operation', fixed: 'right', templet: addLink },
+        { field: 'upstream', title: commonStr.operation, fixed: 'right', templet: addLink },
       ],
     ],
     done: function (res, curr, count) {
@@ -361,7 +360,7 @@ layui.use(function () {
                 layer.open({
                   type: 1,
                   area: ['800px', '600px'],
-                  title: 'View',
+                  title: commonStr.view,
                   content: $('#viewDiv'),
                   anim: 'slideRight',
                   shade: 0.6, // 遮罩透明度
@@ -421,7 +420,7 @@ layui.use(function () {
         layer.open({
           type: 1,
           area: ['800px', '600px'],
-          title: 'Add',
+          title: commonStr.add,
           content: $('#windowDiv'),
           anim: 'slideRight',
           shade: 0.6, // 遮罩透明度
@@ -487,7 +486,7 @@ layui.use(function () {
             layer.open({
               type: 1,
               area: ['800px', '600px'],
-              title: 'Edit',
+              title: commonStr.edit,
               content: $('#windowDiv'),
               anim: 'slideRight',
               shade: 0.6, // 遮罩透明度
@@ -508,7 +507,7 @@ layui.use(function () {
 
   //监听Tab切换
   element.on('tab(demo)', function (data) {
-    layer.tips('切换了 ' + data.index + '：' + this.innerHTML, this, {
+    layer.tips(commonStr.switched + ' ' + data.index + ': ' + this.innerHTML, this, {
       tips: 1,
     })
   })

@@ -159,21 +159,21 @@ layui.use(function () {
     elem: '#demo',
     height: 'auto',
     url: ctx + '/api/plugin', //数据接口
-    title: '用户表',
+    title: pluginStr.table,
     page: false, //开启分页
     toolbar: false,
     totalRow: false, //开启合计行
     cols: [
       [
         //表头
-        { field: 'id', title: 'id', width: 100, sort: true, fixed: 'left', totalRowText: '合计：' },
-        { field: 'type', title: 'type', sort: true },
-        { field: 'version', title: 'version' },
-        { field: 'priority', title: 'priority', sort: true },
-        { field: 'consumer_schema', title: 'consumer_schema', templet: consumer_schema },
-        { field: 'metadata_schema', title: 'metadata_schema', templet: metadata_schema },
-        { field: 'schema', title: 'schema', templet: schema },
-        { field: 'plugin_metadata', title: 'plugin_metadata', templet: plugin_metadata },
+        { field: 'id', title: commonStr.id, width: 100, sort: true, fixed: 'left', totalRowText: commonStr.total },
+        { field: 'type', title: commonStr.type, sort: true },
+        { field: 'version', title: commonStr.version },
+        { field: 'priority', title: commonStr.priority, sort: true },
+        { field: 'consumer_schema', title: commonStr.consumerSchema, templet: consumer_schema },
+        { field: 'metadata_schema', title: commonStr.metadataSchema, templet: metadata_schema },
+        { field: 'schema', title: commonStr.schema, templet: schema },
+        { field: 'plugin_metadata', title: commonStr.pluginMetadata, templet: plugin_metadata },
       ],
     ],
     response: {
@@ -221,7 +221,7 @@ layui.use(function () {
       layer.open({
         type: 1,
         area: ['800px', '600px'],
-        title: 'schema',
+        title: commonStr.schema,
         content: $('#guideDiv'),
         anim: 'slideRight',
         shade: 0.6, // 遮罩透明度
@@ -238,7 +238,7 @@ layui.use(function () {
       layer.open({
         type: 1,
         area: ['800px', '600px'],
-        title: 'consumer_schema',
+        title: commonStr.consumerSchema,
         content: $('#guideDiv'),
         anim: 'slideRight',
         shade: 0.6, // 遮罩透明度
@@ -252,7 +252,7 @@ layui.use(function () {
       layer.open({
         type: 1,
         area: ['800px', '600px'],
-        title: 'metadata_schema',
+        title: commonStr.metadataSchema,
         content: $('#guideDiv'),
         anim: 'slideRight',
         shade: 0.6, // 遮罩透明度
@@ -276,7 +276,7 @@ layui.use(function () {
             layer.open({
               type: 1,
               area: ['800px', '600px'],
-              title: 'setting plugin_metadata',
+              title: commonStr.pluginMetadata,
               content: $('#windowDiv'),
               anim: 'slideRight',
               shade: 0.6, // 遮罩透明度
@@ -297,7 +297,7 @@ layui.use(function () {
 
   //监听Tab切换
   element.on('tab(demo)', function (data) {
-    layer.tips('切换了 ' + data.index + '：' + this.innerHTML, this, {
+    layer.tips(commonStr.switched + ' ' + data.index + ': ' + this.innerHTML, this, {
       tips: 1,
     })
   })

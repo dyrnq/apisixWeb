@@ -46,7 +46,7 @@ layui.use(function () {
     layer.open({
       type: 1,
       area: ['800px', '600px'],
-      title: 'Add',
+      title: commonStr.add,
       content: $('#windowDiv'),
       anim: 'slideRight',
       shade: 0.6,
@@ -109,7 +109,7 @@ layui.use(function () {
     elem: '#demo',
     height: 620,
     url: ctx + '/api/credential',
-    title: 'Credential Table',
+    title: credentialStr.table,
     page: true,
     limit: default_limit,
     limits: cfg.pageLimits,
@@ -118,7 +118,7 @@ layui.use(function () {
       'filter',
       'exports',
       'print',
-      { title: '提示', layEvent: 'LAYTABLE_TIPS', icon: 'layui-icon-tips' },
+      { title: commonStr.tips, layEvent: 'LAYTABLE_TIPS', icon: 'layui-icon-tips' },
     ],
     totalRow: false,
     response: {
@@ -135,25 +135,25 @@ layui.use(function () {
     cols: [
       [
         { type: 'checkbox', fixed: 'left' },
-        { field: 'id', title: 'id', width: 100, sort: true, fixed: 'left' },
-        { field: 'username', title: 'consumer' },
-        { field: 'name', title: 'name' },
-        { field: 'desc', title: 'desc' },
+        { field: 'id', title: commonStr.id, width: 100, sort: true, fixed: 'left' },
+        { field: 'username', title: credentialStr.consumer },
+        { field: 'name', title: commonStr.name },
+        { field: 'desc', title: commonStr.descr },
         {
           field: 'createTime',
-          title: 'create_time',
+          title: commonStr.createTime,
           sort: false,
           width: 180,
           templet: "<div>{{ layui.util.toDateString(d.createTime*1000, 'yyyy-MM-dd HH:mm:ss') }}</div>",
         },
         {
           field: 'updateTime',
-          title: 'update_time',
+          title: commonStr.updateTime,
           sort: true,
           width: 180,
           templet: "<div>{{ layui.util.toDateString(d.updateTime*1000, 'yyyy-MM-dd HH:mm:ss') }}</div>",
         },
-        { field: 'uri', title: 'operation', fixed: 'right', templet: addLink },
+        { field: 'uri', title: commonStr.operation, fixed: 'right', templet: addLink },
       ],
     ],
     done: function (res) {
@@ -227,7 +227,7 @@ layui.use(function () {
         layer.open({
           type: 1,
           area: ['800px', '600px'],
-          title: 'Add',
+          title: commonStr.add,
           content: $('#windowDiv'),
           anim: 'slideRight',
           shade: 0.6,
@@ -285,7 +285,7 @@ layui.use(function () {
               layer.open({
                 type: 1,
                 area: ['800px', '600px'],
-                title: 'Edit',
+                title: commonStr.edit,
                 content: $('#windowDiv'),
                 anim: 'slideRight',
                 shade: 0.6,
