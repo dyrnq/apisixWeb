@@ -36,6 +36,10 @@ E2E_CASE_NAME="${E2E_CASE_NAME:-$(basename "${BASH_SOURCE[1]:-e2e}" .sh)}"
 E2E_TMP_DIR="${E2E_TMP_DIR:-/tmp/apisixweb-e2e}"
 E2E_LOG_DIR="${E2E_LOG_DIR:-${E2E_TMP_DIR}/logs}"
 
+# the port of the tcp echo server of the stack, the upstream of the stream
+# route case
+E2E_ECHO_PORT="${E2E_ECHO_PORT:-19992}"
+
 # --- the project ------------------------------------------------------------
 E2E_SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd -P)
 E2E_PROJECT_DIR=$(cd "${E2E_SCRIPT_DIR}/../.." > /dev/null 2>&1 && pwd -P)
@@ -284,24 +288,69 @@ fun_wait_status() {
     return 0
 }
 
-# fun_login [user] [pass] - fetch a jwt and remember it in E2E_TOKEN
-fun_login() {
-    local user="${1:-${E2E_USER}}" pass="${2:-${E2E_PASS}}"
+# fun_wait_status_https <host> <port> <path> <expected_code> [timeout_seconds]
+#
+# The same wait as fun_wait_status, but for the ssl port of the data plane.
+# The name of the host is only known to curl, the certificate is self signed
+# and is not verified.
+fun_wait_status_https() {
+    local host="$1" port="$2" path="$3" expected="$4" timeout="${5:-20}"
+    local waited=0 code=""
+
+    while [ "${waited}" -lt "${timeout}" ]; do
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -k \
+            --resolve "${host}:${port}:127.0.0.1" \
+            "https://${host}:${port}${path}" 2>/dev/null || true)
+        if [ "${code}" = "${expected}" ]; then
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+
+    fun_echo_warn "timed out waiting for https://${host}:${port}${path} to answer ${expected} (last http code: '${code}')"
+    return 0
+}
+
+# fun_token_for <user> <pass> - the jwt of an account, empty when the login fails
+#
+# The token is written to stdout, so a case can log in as somebody else
+# without losing the token of the admin account. A failed login is not an
+# error here - a case wants to see a wrong password being rejected - so the
+# function always returns 0 and the caller has to look at the empty token.
+fun_token_for() {
+    local user="$1" pass="$2"
     local body
     body=$(curl -s -X POST "${APISIXWEB_URL}/token/getToken" \
         --data-urlencode "name=$(fun_b64x2 "$user")" \
         --data-urlencode "pass=$(fun_b64x2 "$pass")" 2>/dev/null || true)
 
     if [ "$(printf '%s' "$body" | jq -r '.code' 2>/dev/null || echo '')" != "200" ]; then
-        fun_echo_error "login failed for user '${user}': ${body}"
+        echo ""
+        return 0
+    fi
+
+    local token
+    token=$(printf '%s' "$body" | jq -r '.data // ""' 2>/dev/null || echo "")
+    if [ "$token" = "null" ]; then
+        token=""
+    fi
+    printf '%s' "$token"
+    return 0
+}
+
+# fun_login [user] [pass] - fetch a jwt and remember it in E2E_TOKEN
+fun_login() {
+    local user="${1:-${E2E_USER}}" pass="${2:-${E2E_PASS}}"
+    local token
+    token=$(fun_token_for "${user}" "${pass}")
+
+    if [ -z "${token}" ]; then
+        fun_echo_error "login failed for user '${user}'"
         return 1
     fi
 
-    E2E_TOKEN=$(printf '%s' "$body" | jq -r '.data')
-    if [ -z "$E2E_TOKEN" ] || [ "$E2E_TOKEN" = "null" ]; then
-        fun_echo_error "login returned no token: ${body}"
-        return 1
-    fi
+    E2E_TOKEN="${token}"
     return 0
 }
 
@@ -368,6 +417,53 @@ fun_api_post_form_encoded() {
         "${APISIXWEB_URL}${path}"
 }
 
+# fun_api_post_multipart <path> <field> [<field> ...] - authenticated POST with a
+# multipart body, the fields are given as they are
+#
+# A field that starts with an @ is a file: "@/tmp/cert.pem" becomes the file
+# /tmp/cert.pem.
+fun_api_post_multipart() {
+    local path="$1"
+    shift
+
+    local args=()
+    local field
+    for field in "$@"; do
+        args+=(--form "${field}")
+    done
+
+    fun_http_capture --max-time 30 \
+        -X POST -H "Cookie: TOKEN=${E2E_TOKEN}; INSTID=${E2E_INSTID}" \
+        "${args[@]}" \
+        "${APISIXWEB_URL}${path}"
+}
+
+# fun_ensure_instance - point the apisix instance of the database at the apisix
+# of the e2e stack
+#
+# The instance is seeded with an address that does not exist in a ci runner.
+# Case 02 moves it, a case that is run on its own has to move it as well.
+fun_ensure_instance() {
+    fun_api_post_form "/api/inst/update" \
+        "u=update&id=${E2E_INSTID}&name=default&url=${APISIX_ADMIN_ROOT}&apiKey=${APISIX_API_KEY}"
+
+    if [ "$(printf '%s' "${E2E_HTTP_BODY}" | jq -r '.code' 2>/dev/null || echo '')" != "200" ]; then
+        fun_echo_error "the apisix instance could not be pointed at ${APISIX_ADMIN_ROOT}"
+        return 1
+    fi
+    return 0
+}
+
+# fun_api_get_anon <path> - a GET without the token cookie
+#
+# The admin pages answer with a redirect to the login when there is no token,
+# the api answers with 401. The redirect is not followed, the status is what
+# the case looks at.
+fun_api_get_anon() {
+    local path="$1"
+    fun_http_capture --max-time 15 "${APISIXWEB_URL}${path}"
+}
+
 # fun_apisix_get <path-under-/apisix/admin> - read the apisix admin api directly
 fun_apisix_get() {
     local path="$1"
@@ -388,6 +484,26 @@ fun_apisix_del() {
 fun_proxy_get() {
     local path="$1"
     fun_http_capture --max-time 15 "${APISIX_PROXY_URL}${path}"
+}
+
+# fun_proxy_get_with_header <header> <value> <path> - call the data plane with a
+# header, the plugins that check a credential read one
+fun_proxy_get_with_header() {
+    local header="$1" value="$2" path="$3"
+    fun_http_capture --max-time 15 \
+        -H "${header}: ${value}" \
+        "${APISIX_PROXY_URL}${path}"
+}
+
+# fun_proxy_get_https <host> <port> <path> - call the ssl port of the data plane
+#
+# The certificate is self signed, so it is not verified - the point of the call
+# is that apisix serves the certificate of the ssl object.
+fun_proxy_get_https() {
+    local host="$1" port="$2" path="$3"
+    fun_http_capture --max-time 15 -k \
+        --resolve "${host}:${port}:127.0.0.1" \
+        "https://${host}:${port}${path}"
 }
 
 

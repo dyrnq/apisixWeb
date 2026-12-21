@@ -225,6 +225,29 @@ apisix 上的效果：管理接口里能查到变更，代理端口上也能真�
 
 测试会自行拉起 etcd、apisix、一个上游服务、一个对象存储以及 apisixWeb，结束后再把它们清理掉。
 
+一共 18 个用例：
+
+| 用例                         | 测什么                                                     |
+|------------------------------|----------------------------------------------------------|
+| 01-auth                     | 应用的登录和 cookie 里的 token                             |
+| 02-instance                 | 应用里的 apisix 实例                                       |
+| 03-route-crud               | apisix 里的路由：写入、读取、修改、删除                      |
+| 04-traffic                  | 流量真正跑过 apisix 的代理端口                              |
+| 05-service-upstream         | service 和 upstream                                        |
+| 06-export-import            | 资源的导出和导入                                            |
+| 07-silo                     | 应用的对象存储                                              |
+| 08-cert-renew               | 证书的续签                                                  |
+| 09-deploy                   | 应用库里的 deploy 表                                        |
+| 10-user                     | user 表：新增、登录、改密码、删除                            |
+| 11-ca-cert                  | ca 表和 cert 表：证书的签发                                 |
+| 12-manifest                 | manifest 表和 yaml 的下发                                    |
+| 13-consumer                 | consumer 和 key-auth 插件                                   |
+| 14-plugin-config-global-rule | pluginConfig 和 globalRule                                 |
+| 15-ssl                      | ssl 对象和 apisix 的 https 端口                              |
+| 16-stream-route             | 流路由——apisix 的 tcp 流量                                   |
+| 17-resources                | proto、credential、consumerGroup、secret                     |
+| 18-admin-pages              | 每个页面都要用的那几组接口                                     |
+
 | 变量                     | 说明                                          |
 |--------------------------|-----------------------------------------------|
 | E2E_JAR                  | 被测的 apisixWeb jar，缺省用 target/ 下的构建产物 |

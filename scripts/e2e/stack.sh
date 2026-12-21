@@ -10,6 +10,7 @@
 #   etcd            quay.io/coreos/etcd        2379
 #   apisix          apache/apisix              9180 admin / 9080 proxy / 9443 ssl / 9100 stream
 #   go-httpbin      mccutchen/go-httpbin       9991   (upstream)
+#   echo            alpine/socat               19992  (tcp upstream)
 #   silo            pgsty/silo                 19000 s3 / 19001 console
 #   database        the backend of the leg, see database.sh
 #   apisixWeb       the built jar, run as a plain process   28080
@@ -28,10 +29,13 @@ apisix_image="${apisix_image:-apache/apisix:3.16.0-debian}"
 httpbin_image="${httpbin_image:-mccutchen/go-httpbin@sha256:873b4fdb27fe7cc66fa12cb9362574e1b0bf31df7ca8a71b2502988327a0b8a4}"
 silo_image="${silo_image:-pgsty/silo:RELEASE.2026-12-16T00-00-00Z}"
 silo_mc_image="${silo_mc_image:-pgsty/mc:RELEASE.2026-12-16T00-00-00Z}"
+# a tcp echo server, the upstream of the stream route case
+echo_image="${echo_image:-alpine/socat}"
 etcd_name="${etcd_name:-e2e-etcd}"
 apisix_name="${apisix_name:-e2e-apisix}"
 httpbin_name="${httpbin_name:-e2e-httpbin}"
 silo_name="${silo_name:-e2e-silo}"
+echo_name="${echo_name:-e2e-echo}"
 
 # the ports etcd listens on, they have to be free on the machine running the suite
 E2E_ETCD_PORT="${E2E_ETCD_PORT:-2379}"
@@ -71,6 +75,9 @@ fun_stack_reset_dir() {
 
 # the ports apisix binds, they have to be free before it is started
 APISIX_STACK_PORTS="9080 9180 9443 9100"
+
+# the port of the tcp echo server
+E2E_ECHO_PORT="${E2E_ECHO_PORT:-19992}"
 
 fun_stack_write_etcd_conf() {
     mkdir -p "${E2E_STACK_HOME}/etcd/etc/etcd"
@@ -228,6 +235,34 @@ mc cp --attr "content-type=text/plain" /etc/hosts mysilo/test/hello.txt;
 EOF
 }
 
+fun_stack_up_echo() {
+    fun_echo_info "starting ${echo_name} (${echo_image}) on port ${E2E_ECHO_PORT}"
+
+    fun_stack_rm "${echo_name}"
+
+    fun_wait_port_free "${E2E_ECHO_PORT}" 30 \
+        || fun_echo_error "port ${E2E_ECHO_PORT} is busy, the echo server will not start"
+
+    # socat echoes whatever it gets, the stream route case needs a server that
+    # answers on a tcp port
+    docker run -d --name "${echo_name}" \
+        --restart always \
+        --net host \
+        "${echo_image}" \
+        "TCP-LISTEN:${E2E_ECHO_PORT},fork,reuseaddr" "EXEC:/bin/cat" >/dev/null
+
+    # the server is up when the port answers
+    local waited=0
+    while [ "${waited}" -lt 30 ]; do
+        if fun_port_in_use "${E2E_ECHO_PORT}"; then
+            return 0
+        fi
+        sleep 1; waited=$((waited + 1))
+    done
+    fun_echo_error "the echo server did not answer on port ${E2E_ECHO_PORT}"
+    return 1
+}
+
 fun_stack_up_apisixweb() {
     if [ -z "${E2E_JAR}" ] || [ ! -f "${E2E_JAR}" ]; then
         fun_echo_error "no apisixWeb jar found, set E2E_JAR or build the project first"
@@ -276,6 +311,7 @@ fun_stack_up() {
     fun_stack_up_etcd
     fun_stack_up_apisix
     fun_stack_up_httpbin
+    fun_stack_up_echo
     if [ "${E2E_SKIP_SILO:-0}" != "1" ]; then
         fun_stack_up_silo
     fi
@@ -300,6 +336,7 @@ fun_stack_down() {
 
     fun_stack_rm "${httpbin_name}"
     fun_stack_rm "${silo_name}"
+    fun_stack_rm "${echo_name}"
     fun_stack_rm "${apisix_name}"
     fun_stack_rm "${etcd_name}"
     fun_db_stop
@@ -307,7 +344,7 @@ fun_stack_down() {
     # the ports are released a moment after the containers are gone, the next
     # run waits for them
     local port
-    for port in ${APISIX_STACK_PORTS} ${E2E_ETCD_PORT} ${E2E_ETCD_PEER_PORT}; do
+    for port in ${APISIX_STACK_PORTS} ${E2E_ETCD_PORT} ${E2E_ETCD_PEER_PORT} ${E2E_ECHO_PORT}; do
         fun_wait_port_free "${port}" 30 >/dev/null 2>&1 || true
     done
 }
@@ -321,6 +358,7 @@ fun_stack_dump_logs() {
     fun_dump_container_log "${apisix_name}" "${E2E_LOG_DIR}/apisix.log"
     fun_dump_container_log "${httpbin_name}" "${E2E_LOG_DIR}/httpbin.log"
     fun_dump_container_log "${silo_name}" "${E2E_LOG_DIR}/silo.log"
+    fun_dump_container_log "${echo_name}" "${E2E_LOG_DIR}/echo.log"
 
     fun_echo_warn "logs written to ${E2E_LOG_DIR}"
 }
