@@ -5,17 +5,19 @@ import freemarker.template.Configuration;
 import freemarker.template.TemplateException;
 import freemarker.template.TemplateExceptionHandler;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.noear.snack4.ONode;
 import org.noear.solon.Solon;
 import org.noear.solon.scheduling.annotation.EnableScheduling;
 import org.noear.solon.view.freemarker.FreemarkerRender;
 import org.noear.wood.WoodConfig;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @EnableScheduling
-@Slf4j
 public class WebApp {
+
+    static Logger logger = LoggerFactory.getLogger(WebApp.class);
 
     public static void main(String[] args) {
 
@@ -44,15 +46,15 @@ public class WebApp {
                                 // ignore
                             }
                             if (!hasAppFilter) {
-                                log.warn(
+                                logger.warn(
                                         "SELF-CHECK WARN: AppFilter not found by getBeansOfType (may use different registration).");
                             }
                             if (!hasJwtInterceptor) {
-                                log.warn(
+                                logger.warn(
                                         "SELF-CHECK WARN: JwtInterceptor not found by getBean (may use different registration).");
                             }
                             if (hasAppFilter && hasJwtInterceptor) {
-                                log.info("SELF-CHECK: All critical filters loaded OK.");
+                                logger.info("SELF-CHECK: All critical filters loaded OK.");
                             }
                         }
                     });
@@ -63,7 +65,7 @@ public class WebApp {
             }
             if (StringUtils.isBlank(jwtSecret)
                     || com.dyrnq.apisix.agentclient.AgentClient.DEFAULT_JWT_SECRET.equals(jwtSecret)) {
-                log.warn("JWT secret is still using the default value! "
+                logger.warn("JWT secret is still using the default value! "
                         + "Please set a custom secret via --jwt.secret=<key> or JWT_SECRET environment variable in production. "
                         + "Generate one with: java -jar apisixWeb-1.0.0.jar cli jwt");
             }
@@ -134,43 +136,43 @@ public class WebApp {
                         cfg.setTemplateExceptionHandler(TemplateExceptionHandler.RETHROW_HANDLER);
                     }
                 } catch (TemplateException ex) {
-                    log.error(ex.getMessage(), ex);
+                    logger.error(ex.getMessage(), ex);
                 }
                 // 设置FreeMarker共享变量（解决ctx.attrSet不传递到模板的问题）
                 try {
                     cfg.setSharedVariable("ctx", "");
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
                 try {
                     cfg.setSharedVariable("projectName", Solon.cfg().appName());
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
                 try {
                     cfg.setSharedVariable("jsrandom", String.valueOf(System.currentTimeMillis()));
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
                 try {
                     cfg.setSharedVariable("messageHeaders", java.util.Collections.emptyList());
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
                 try {
                     cfg.setSharedVariable("messages", java.util.Collections.emptyList());
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
                 try {
                     cfg.setSharedVariable("cookName", "{}");
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
                 try {
                     cfg.setSharedVariable("cfg", "{}");
                 } catch (Exception ignored) {
-                    log.warn(ignored.getMessage());
+                    logger.warn(ignored.getMessage());
                 }
             });
             app.chains()
