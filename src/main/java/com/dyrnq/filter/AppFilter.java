@@ -7,7 +7,6 @@ import com.dyrnq.CookieName;
 import com.dyrnq.utils.VersionUtils;
 import java.util.HashMap;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.Strings;
 import org.noear.solon.annotation.Component;
 import org.noear.solon.annotation.Inject;
@@ -17,7 +16,6 @@ import org.noear.solon.core.handle.FilterChain;
 import org.noear.solon.i18n.I18nUtil;
 
 @Component
-@Slf4j
 public class AppFilter implements Filter {
 
     @Inject("${solon.app.name}")

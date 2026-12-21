@@ -6,7 +6,6 @@ import com.dyrnq.service.BusinessLogic;
 import com.dyrnq.utils.JwtUtils;
 import io.jsonwebtoken.Claims;
 import java.util.Date;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.noear.solon.annotation.Component;
 import org.noear.solon.annotation.Inject;
@@ -16,7 +15,6 @@ import org.noear.solon.core.route.RouterInterceptor;
 import org.noear.solon.core.route.RouterInterceptorChain;
 
 @Component
-@Slf4j
 public class JwtInterceptor implements RouterInterceptor {
 
     @Inject
