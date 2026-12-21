@@ -194,6 +194,7 @@ Parameter description (all are optional)
 | --spring.datasource.url      | datasource url                                 |                 |
 | --spring.datasource.username | datasource username                            |                 |
 | --spring.datasource.password | datasource password                            |                 |
+| --solon.scheduling.job.cert-renew.cron | cron of the certificate renewal task  | 0 0 2 * * ?     |
 
 
 Supports environment variables
@@ -237,3 +238,30 @@ itself, and removes them again when it is done.
 
 The `e2e` workflow runs the same suite: on every push to `main` or to a
 `feat/**` branch, on every pull request, and on demand from the Actions tab.
+
+### the databases
+
+The databases the app supports are checked by their own script - the migrations
+have to run on every one of them and the app has to start on the schema they
+leave behind.
+
+```bash
+# needs docker, a jdk 21 and the ports 35432, 33306, 38081, 38082 and 38083
+# free
+./scripts/e2e/verify-databases.sh
+```
+
+It starts a postgres and a mysql 5.7 in docker, lets the app migrate them and
+then asks the app for the data of the migration - the seeded admin account and
+the seeded instance. A database whose migrations are skipped silently looks
+like it works, the tables are simply not there.
+
+| Variable                            | Meaning                                            |
+|-------------------------------------|----------------------------------------------------|
+| E2E_JAR                            | the apisixWeb jar to test, built from target/ when missing |
+| E2E_DB_MODE=external               | use the databases of the environment instead of docker |
+| PG_URL / PG_USER / PG_PASS         | postgres connection                                |
+| MYSQL_URL / MYSQL_USER / MYSQL_PASS | mysql connection                                   |
+
+The `e2e-db` job of the `e2e` workflow runs the same script against a postgres
+and a mysql 5.7 of the Actions service containers.

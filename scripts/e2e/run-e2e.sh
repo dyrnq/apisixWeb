@@ -34,42 +34,6 @@ E2E_FAILED_NAMES=""
 
 
 # ---------------------------------------------------------------------------
-# jar
-# ---------------------------------------------------------------------------
-
-fun_prepare_jar() {
-    if [ -n "${E2E_JAR:-}" ]; then
-        if [ ! -f "${E2E_JAR}" ]; then
-            fun_echo_error "E2E_JAR=${E2E_JAR} does not exist"
-            exit 1
-        fi
-        fun_echo_info "using the jar ${E2E_JAR}"
-        return 0
-    fi
-
-    local jar
-    jar=$(ls -1 "${PROJECT_DIR}/target"/apisixWeb-*.jar 2>/dev/null | head -n1 || true)
-    if [ -n "${jar}" ]; then
-        E2E_JAR="${jar}"
-        fun_echo_info "using the jar ${E2E_JAR}"
-        return 0
-    fi
-
-    fun_echo_info "no jar in target/, building the project"
-    (cd "${PROJECT_DIR}" && ./mvnw -B clean package \
-        -Dmaven.test.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true)
-
-    jar=$(ls -1 "${PROJECT_DIR}/target"/apisixWeb-*.jar 2>/dev/null | head -n1 || true)
-    if [ -z "${jar}" ]; then
-        fun_echo_error "the build did not produce a jar"
-        exit 1
-    fi
-    E2E_JAR="${jar}"
-    fun_echo_info "using the jar ${E2E_JAR}"
-}
-
-
-# ---------------------------------------------------------------------------
 # cases
 # ---------------------------------------------------------------------------
 

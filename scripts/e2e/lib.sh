@@ -35,6 +35,14 @@ E2E_CASE_NAME="${E2E_CASE_NAME:-$(basename "${BASH_SOURCE[1]:-e2e}" .sh)}"
 E2E_TMP_DIR="${E2E_TMP_DIR:-/tmp/apisixweb-e2e}"
 E2E_LOG_DIR="${E2E_LOG_DIR:-${E2E_TMP_DIR}/logs}"
 
+# --- the project ------------------------------------------------------------
+E2E_SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd -P)
+E2E_PROJECT_DIR=$(cd "${E2E_SCRIPT_DIR}/../.." > /dev/null 2>&1 && pwd -P)
+
+# apisixWeb decodes jwt.secret as base64 before it turns it into a signing
+# key, so the value has to be a base64 string of at least 32 bytes
+E2E_JWT_SECRET="${E2E_JWT_SECRET:-$(printf '%s' 'apisixWeb-e2e-0123456789abcdefghijklmnopqrstuvwxyz-0123456789AB' | base64 | tr -d '\n')}"
+
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
     E2E_C_GREEN=$'\033[32m'
     E2E_C_RED=$'\033[31m'
@@ -104,6 +112,16 @@ fun_assert_ne() {
         fun_assert_ok "$message"
     else
         fun_assert_fail "$message (value must not be: '${unexpected}')"
+    fi
+}
+
+# fun_assert_gt <actual> <lower_bound> <message> - numeric comparison
+fun_assert_gt() {
+    local actual="$1" bound="$2" message="$3"
+    if [ -n "${actual}" ] && [ "${actual}" -gt "${bound}" ] 2>/dev/null; then
+        fun_assert_ok "$message"
+    else
+        fun_assert_fail "$message (expected a value above: '${bound}', actual: '${actual}')"
     fi
 }
 
@@ -293,4 +311,41 @@ fun_apisix_del() {
 fun_proxy_get() {
     local path="$1"
     fun_http_capture --max-time 15 "${APISIX_PROXY_URL}${path}"
+}
+
+
+# ---------------------------------------------------------------------------
+# the jar
+# ---------------------------------------------------------------------------
+
+# fun_prepare_jar - find the jar to test, build the project when there is none
+fun_prepare_jar() {
+    if [ -n "${E2E_JAR:-}" ]; then
+        if [ ! -f "${E2E_JAR}" ]; then
+            fun_echo_error "E2E_JAR=${E2E_JAR} does not exist"
+            exit 1
+        fi
+        fun_echo_info "using the jar ${E2E_JAR}"
+        return 0
+    fi
+
+    local jar
+    jar=$(ls -1 "${E2E_PROJECT_DIR}/target"/apisixWeb-*.jar 2>/dev/null | head -n1 || true)
+    if [ -n "${jar}" ]; then
+        E2E_JAR="${jar}"
+        fun_echo_info "using the jar ${E2E_JAR}"
+        return 0
+    fi
+
+    fun_echo_info "no jar in target/, building the project"
+    (cd "${E2E_PROJECT_DIR}" && ./mvnw -B clean package \
+        -Dmaven.test.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true)
+
+    jar=$(ls -1 "${E2E_PROJECT_DIR}/target"/apisixWeb-*.jar 2>/dev/null | head -n1 || true)
+    if [ -z "${jar}" ]; then
+        fun_echo_error "the build did not produce a jar"
+        exit 1
+    fi
+    E2E_JAR="${jar}"
+    fun_echo_info "using the jar ${E2E_JAR}"
 }
