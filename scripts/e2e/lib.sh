@@ -164,6 +164,17 @@ fun_assert_json_contains() {
     fun_assert_contains "$actual" "$needle" "$message"
 }
 
+# fun_assert_head_contains <needle> <message> - the headers of the last answer
+#
+# The name of a header is written in a different case by every server, so both
+# sides are put into lower case before they are compared.
+fun_assert_head_contains() {
+    local needle="$1" message="$2"
+    local head
+    head=$(printf '%s' "${E2E_HTTP_HEAD}" | tr '[:upper:]' '[:lower:]')
+    fun_assert_contains "${head}" "$(printf '%s' "${needle}" | tr '[:upper:]' '[:lower:]')" "${message}"
+}
+
 fun_assert_summary() {
     echo
     if [ "$E2E_ASSERT_FAIL" -eq 0 ]; then
@@ -356,15 +367,17 @@ fun_login() {
 
 # fun_http_capture <curl-args...>
 #
-# Runs curl exactly once and keeps the status code in E2E_HTTP_STATUS and the
-# body in E2E_HTTP_BODY. Every helper below goes through this one, a request
-# must never be sent twice: a delete would then hit a resource that is already
-# gone.
+# Runs curl exactly once and keeps the status code in E2E_HTTP_STATUS, the
+# body in E2E_HTTP_BODY and the headers in E2E_HTTP_HEAD. Every helper below
+# goes through this one, a request must never be sent twice: a delete would
+# then hit a resource that is already gone.
 fun_http_capture() {
     local out_file="${E2E_TMP_DIR}/.http-body"
+    local head_file="${E2E_TMP_DIR}/.http-head"
     mkdir -p "${E2E_TMP_DIR}"
-    E2E_HTTP_STATUS=$(curl -s -o "${out_file}" -w '%{http_code}' "$@" 2>/dev/null || true)
+    E2E_HTTP_STATUS=$(curl -s -o "${out_file}" -D "${head_file}" -w '%{http_code}' "$@" 2>/dev/null || true)
     E2E_HTTP_BODY=$(cat "${out_file}" 2>/dev/null || echo "")
+    E2E_HTTP_HEAD=$(cat "${head_file}" 2>/dev/null || echo "")
 }
 
 # fun_api_get <path> - authenticated GET against apisixWeb
