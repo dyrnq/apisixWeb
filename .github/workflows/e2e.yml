@@ -78,6 +78,7 @@ jobs:
           docker pull quay.io/coreos/etcd:v3.5.13
           docker pull apache/apisix:3.16.0-debian
           docker pull mccutchen/go-httpbin@sha256:873b4fdb27fe7cc66fa12cb9362574e1b0bf31df7ca8a71b2502988327a0b8a4
+          docker pull alpine/socat
           docker pull pgsty/silo:RELEASE.2026-12-16T00-00-00Z
           docker pull pgsty/mc:RELEASE.2026-12-16T00-00-00Z
 

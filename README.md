@@ -228,6 +228,29 @@ proxy port has to serve the traffic.
 The suite starts etcd, apisix, an upstream, an object storage and apisixWeb
 itself, and removes them again when it is done.
 
+The suite has 18 cases:
+
+| Case                       | What it checks                                                    |
+|----------------------------|-------------------------------------------------------------------|
+| 01-auth                    | the login of the app and the token in the cookie                  |
+| 02-instance                | the apisix instances of the app                                   |
+| 03-route-crud              | the routes in apisix: write, read, change, delete                 |
+| 04-traffic                 | the traffic through the proxy port of apisix                      |
+| 05-service-upstream        | the services and the upstreams                                    |
+| 06-export-import           | the export and the import of the resources                        |
+| 07-silo                    | the object storage of the app                                     |
+| 08-cert-renew              | the renewal of the certificates                                   |
+| 09-deploy                  | the deploy table of the app                                       |
+| 10-user                    | the user table: add, log in, change the password, delete          |
+| 11-ca-cert                 | the ca and the cert table: the sign of the certificate            |
+| 12-manifest                | the manifest table and the deploy of a yaml                       |
+| 13-consumer                | the consumers and the key-auth plugin                             |
+| 14-plugin-config-global-rule | the plugin configs and the global rules                         |
+| 15-ssl                     | the ssl objects and the https port of apisix                      |
+| 16-stream-route            | the stream routes - the tcp traffic of apisix                     |
+| 17-resources               | the protos, the credentials, the consumer groups, the secrets    |
+| 18-admin-pages             | the endpoints every page of the app uses                          |
+
 | Variable                 | Meaning                                                     |
 |--------------------------|-------------------------------------------------------------|
 | E2E_JAR                  | the apisixWeb jar to test, built from target/ when missing   |
