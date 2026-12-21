@@ -231,6 +231,7 @@ itself, and removes them again when it is done.
 | Variable                 | Meaning                                                     |
 |--------------------------|-------------------------------------------------------------|
 | E2E_JAR                  | the apisixWeb jar to test, built from target/ when missing   |
+| E2E_DB                   | the database backend of the leg, h2 by default                |
 | E2E_ETCD_PORT            | the port etcd listens on, 2379 by default                    |
 | E2E_ETCD_PEER_PORT       | the peer port of etcd, 2380 by default                       |
 | E2E_SKIP_SILO=1          | leave the object storage out of the stack                    |
@@ -241,27 +242,30 @@ The `e2e` workflow runs the same suite: on every push to `main` or to a
 
 ### the databases
 
-The databases the app supports are checked by their own script - the migrations
-have to run on every one of them and the app has to start on the schema they
-leave behind.
+The whole suite runs against every database the app supports - one leg per
+backend. The migrations, the orm and the queries of the cases have to work on
+all of them: a backend that is only asked "does the app start" can still
+break the business logic.
 
 ```bash
-# needs docker, a jdk 21 and the ports 35432, 33306, 38081, 38082 and 38083
-# free
-./scripts/e2e/verify-databases.sh
+# one leg, h2 by default
+E2E_DB=postgresql ./scripts/e2e/run-e2e.sh
+
+# every leg, one after the other
+E2E_DB=all ./scripts/e2e/run-e2e.sh
 ```
 
-It starts a postgres and a mysql 5.7 in docker, lets the app migrate them and
-then asks the app for the data of the migration - the seeded admin account and
-the seeded instance. A database whose migrations are skipped silently looks
-like it works, the tables are simply not there.
+| Leg        | `spring.database.type` | the database                                  |
+|------------|------------------------|-----------------------------------------------|
+| h2         | h2                     | an embedded file in the project home          |
+| sqlite     | sqlite                 | an embedded file in the project home          |
+| postgresql | postgresql             | postgres:16-alpine in docker, port 35432      |
+| mysql57    | mysql                  | mysql:5.7 in docker, port 33306               |
+| mysql8     | mysql                  | mysql:8.4 in docker, port 33307               |
 
-| Variable                            | Meaning                                            |
-|-------------------------------------|----------------------------------------------------|
-| E2E_JAR                            | the apisixWeb jar to test, built from target/ when missing |
-| E2E_DB_MODE=external               | use the databases of the environment instead of docker |
-| PG_URL / PG_USER / PG_PASS         | postgres connection                                |
-| MYSQL_URL / MYSQL_USER / MYSQL_PASS | mysql connection                                   |
+Every leg starts a stack of its own and the database is created without a
+volume, so the migrations run on an empty database every time and a leg never
+sees what the one before it left behind.
 
-The `e2e-db` job of the `e2e` workflow runs the same script against a postgres
-and a mysql 5.7 of the Actions service containers.
+The `e2e` workflow runs the same suite in five legs - one per backend - in
+parallel, each on a runner of its own.

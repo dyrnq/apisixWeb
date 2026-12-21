@@ -10,7 +10,8 @@
 # ---------------------------------------------------------------------------
 
 # --- what we talk to -------------------------------------------------------
-APISIXWEB_URL="${APISIXWEB_URL:-http://127.0.0.1:28080}"
+APISIXWEB_PORT="${APISIXWEB_PORT:-28080}"
+APISIXWEB_URL="${APISIXWEB_URL:-http://127.0.0.1:${APISIXWEB_PORT}}"
 APISIX_ADMIN_ROOT="${APISIX_ADMIN_ROOT:-http://127.0.0.1:9180}"
 APISIX_ADMIN_URL="${APISIX_ADMIN_URL:-${APISIX_ADMIN_ROOT}/apisix/admin}"
 APISIX_PROXY_URL="${APISIX_PROXY_URL:-http://127.0.0.1:9080}"
@@ -170,6 +171,60 @@ fun_assert_summary() {
 }
 
 
+# fun_trim_end <text> - the text without the whitespace at the end of it
+#
+# The shell and the json tools do not agree about the whitespace at the end
+# of a value, a comparison of two texts has to cut it off on both sides
+# first.
+fun_trim_end() {
+    printf '%s' "$1" | sed -e 's/[[:space:]]*$//'
+}
+
+
+# ---------------------------------------------------------------------------
+# ports
+# ---------------------------------------------------------------------------
+
+# fun_port_in_use <port> - is something listening on the port
+#
+# The connection is opened in a subshell, so no file descriptor is left behind
+# in the caller.
+fun_port_in_use() {
+    local port="$1"
+    (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null
+}
+
+# fun_wait_port_free <port> [timeout_seconds]
+#
+# A container that is going away keeps its ports for a moment, starting the
+# next one too early ends in "Address already in use" - and apisix then loops
+# forever, because the socket file of the crashed attempt is still there.
+fun_wait_port_free() {
+    local port="$1" timeout="${2:-30}" waited=0
+    while [ "${waited}" -lt "${timeout}" ]; do
+        if ! fun_port_in_use "${port}"; then return 0; fi
+        sleep 1; waited=$((waited + 1))
+    done
+    fun_echo_warn "port ${port} is still in use after ${timeout}s"
+    return 1
+}
+
+
+# fun_dump_container_log <container> <file> - the log of a container
+#
+# A container that is already gone has no log any more, the file of an
+# earlier dump is kept in that case.
+fun_dump_container_log() {
+    local name="$1" file="$2"
+
+    if ! docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "${name}"; then
+        return 0
+    fi
+
+    docker logs "${name}" > "${file}" 2>&1 || true
+}
+
+
 # ---------------------------------------------------------------------------
 # http helpers
 # ---------------------------------------------------------------------------
@@ -288,6 +343,28 @@ fun_api_post_form() {
         -X POST -H "Content-Type: application/x-www-form-urlencoded" \
         -H "Cookie: TOKEN=${E2E_TOKEN}; INSTID=${E2E_INSTID}" \
         --data-binary "$body" \
+        "${APISIXWEB_URL}${path}"
+}
+
+# fun_api_post_form_encoded <path> <field> [<field> ...] - authenticated POST,
+# form encoded, the fields are encoded by curl
+#
+# The plain fun_api_post_form takes a body that is encoded already, this one
+# takes the fields as they are and encodes them on the way.
+fun_api_post_form_encoded() {
+    local path="$1"
+    shift
+
+    local args=()
+    local field
+    for field in "$@"; do
+        args+=(--data-urlencode "${field}")
+    done
+
+    fun_http_capture --max-time 30 \
+        -X POST -H "Content-Type: application/x-www-form-urlencoded" \
+        -H "Cookie: TOKEN=${E2E_TOKEN}; INSTID=${E2E_INSTID}" \
+        "${args[@]}" \
         "${APISIXWEB_URL}${path}"
 }
 

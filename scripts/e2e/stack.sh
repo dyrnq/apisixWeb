@@ -11,6 +11,7 @@
 #   apisix          apache/apisix              9180 admin / 9080 proxy / 9443 ssl / 9100 stream
 #   go-httpbin      mccutchen/go-httpbin       9991   (upstream)
 #   silo            pgsty/silo                 19000 s3 / 19001 console
+#   database        the backend of the leg, see database.sh
 #   apisixWeb       the built jar, run as a plain process   28080
 #
 # Everything runs with the host network, so apisix reaches the upstreams on
@@ -43,6 +44,11 @@ E2E_STACK_HOME="${E2E_STACK_HOME:-${E2E_TMP_DIR:-/tmp/apisixweb-e2e}}"
 E2E_APISIXWEB_PID=""
 E2E_JAR="${E2E_JAR:-}"
 
+# the database of the leg fills this in, see database.sh
+if [ -z "${E2E_DB_JAVA_ARGS+x}" ]; then
+    E2E_DB_JAVA_ARGS=()
+fi
+
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -59,32 +65,9 @@ fun_stack_reset_dir() {
     find "${dir}" -mindepth 1 -delete >/dev/null 2>&1 || true
 }
 
-# fun_stack_port_in_use <port> - is something listening on the port
-#
-# The connection is opened in a subshell, so no file descriptor is left behind
-# in the caller.
-fun_stack_port_in_use() {
-    local port="$1"
-    (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null
-}
-
-# fun_stack_wait_port_free <port> [timeout_seconds]
-#
-# A container that is going away keeps its ports for a moment, starting the
-# next one too early ends in "Address already in use" - and apisix then loops
-# forever, because the socket file of the crashed attempt is still there.
-fun_stack_wait_port_free() {
-    local port="$1" timeout="${2:-30}" waited=0
-    while [ "${waited}" -lt "${timeout}" ]; do
-        if ! fun_stack_port_in_use "${port}"; then
-            return 0
-        fi
-        sleep 1
-        waited=$((waited + 1))
-    done
-    fun_echo_warn "port ${port} is still in use after ${timeout}s"
-    return 1
-}
+# the port helpers live in lib.sh, the database backends use them as well:
+# fun_port_in_use <port> - is something listening on the port
+# fun_wait_port_free <port> [timeout_seconds] - wait until the port is free
 
 # the ports apisix binds, they have to be free before it is started
 APISIX_STACK_PORTS="9080 9180 9443 9100"
@@ -161,9 +144,9 @@ fun_stack_up_etcd() {
     fun_stack_rm "${etcd_name}"
 
     # the ports of a previous run are still held for a moment
-    fun_stack_wait_port_free "${E2E_ETCD_PORT}" 30 \
+    fun_wait_port_free "${E2E_ETCD_PORT}" 30 \
         || fun_echo_error "port ${E2E_ETCD_PORT} is busy, etcd will not start"
-    fun_stack_wait_port_free "${E2E_ETCD_PEER_PORT}" 30 \
+    fun_wait_port_free "${E2E_ETCD_PEER_PORT}" 30 \
         || fun_echo_error "port ${E2E_ETCD_PEER_PORT} is busy, etcd will not start"
 
     docker run -d --name "${etcd_name}" \
@@ -187,7 +170,7 @@ fun_stack_up_apisix() {
     # the ports of a previous run are still held for a moment
     local port
     for port in ${APISIX_STACK_PORTS}; do
-        fun_stack_wait_port_free "${port}" 30 \
+        fun_wait_port_free "${port}" 30 \
             || fun_echo_error "port ${port} is busy, apisix will not start"
     done
 
@@ -251,21 +234,22 @@ fun_stack_up_apisixweb() {
         return 1
     fi
 
-    fun_echo_info "starting apisixWeb (${E2E_JAR}) on port ${APISIXWEB_PORT:-28080}"
+    fun_echo_info "starting apisixWeb (${E2E_JAR}) on port ${APISIXWEB_PORT}"
     mkdir -p "${E2E_LOG_DIR}"
 
-    # a fresh project.home means a brand new h2 database, so flyway seeds the
-    # default admin account and the default apisix instance, every run starts
-    # from the same state
+    # a fresh project.home means a brand new h2 or sqlite file, so flyway
+    # seeds the default admin account and the default apisix instance, every
+    # run starts from the same state
     fun_stack_reset_dir "${E2E_STACK_HOME}/home"
 
     # the certificate renewal normally runs at 2 am, the suite wants to see it
     # work - the job is named, so its schedule can be changed
     nohup java -jar "${E2E_JAR}" \
-        --server.port="${APISIXWEB_PORT:-28080}" \
+        --server.port="${APISIXWEB_PORT}" \
         --project.home="${E2E_STACK_HOME}/home" \
         --jwt.secret="${E2E_JWT_SECRET}" \
         --solon.scheduling.job.cert-renew.cron="${E2E_CERT_RENEW_CRON}" \
+        "${E2E_DB_JAVA_ARGS[@]}" \
         > "${E2E_LOG_DIR}/apisixweb.log" 2>&1 &
 
     E2E_APISIXWEB_PID=$!
@@ -283,13 +267,23 @@ fun_stack_up() {
     mkdir -p "${E2E_STACK_HOME}"
     mkdir -p "${E2E_LOG_DIR}"
 
+    # the database comes first, the app needs it to start
+    if ! fun_db_start; then
+        fun_echo_error "the database of the leg did not come up"
+        return 1
+    fi
+
     fun_stack_up_etcd
     fun_stack_up_apisix
     fun_stack_up_httpbin
     if [ "${E2E_SKIP_SILO:-0}" != "1" ]; then
         fun_stack_up_silo
     fi
-    fun_stack_up_apisixweb
+
+    if ! fun_stack_up_apisixweb; then
+        fun_echo_error "apisixWeb did not start"
+        return 1
+    fi
 }
 
 fun_stack_down() {
@@ -308,22 +302,25 @@ fun_stack_down() {
     fun_stack_rm "${silo_name}"
     fun_stack_rm "${apisix_name}"
     fun_stack_rm "${etcd_name}"
+    fun_db_stop
 
     # the ports are released a moment after the containers are gone, the next
     # run waits for them
     local port
     for port in ${APISIX_STACK_PORTS} ${E2E_ETCD_PORT} ${E2E_ETCD_PEER_PORT}; do
-        fun_stack_wait_port_free "${port}" 30 >/dev/null 2>&1 || true
+        fun_wait_port_free "${port}" 30 >/dev/null 2>&1 || true
     done
 }
 
 fun_stack_dump_logs() {
     mkdir -p "${E2E_LOG_DIR}"
 
-    docker logs "${etcd_name}" > "${E2E_LOG_DIR}/etcd.log" 2>&1 || true
-    docker logs "${apisix_name}" > "${E2E_LOG_DIR}/apisix.log" 2>&1 || true
-    docker logs "${httpbin_name}" > "${E2E_LOG_DIR}/httpbin.log" 2>&1 || true
-    docker logs "${silo_name}" > "${E2E_LOG_DIR}/silo.log" 2>&1 || true
+    fun_db_dump_logs
+
+    fun_dump_container_log "${etcd_name}" "${E2E_LOG_DIR}/etcd.log"
+    fun_dump_container_log "${apisix_name}" "${E2E_LOG_DIR}/apisix.log"
+    fun_dump_container_log "${httpbin_name}" "${E2E_LOG_DIR}/httpbin.log"
+    fun_dump_container_log "${silo_name}" "${E2E_LOG_DIR}/silo.log"
 
     fun_echo_warn "logs written to ${E2E_LOG_DIR}"
 }
