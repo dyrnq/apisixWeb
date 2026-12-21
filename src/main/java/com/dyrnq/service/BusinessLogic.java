@@ -53,7 +53,10 @@ public class BusinessLogic {
     HomeDir homeDir;
 
     public AdminClient getAdminClient() throws ApisixSDKException {
-        String instId = Context.current().cookieOrDefault(CookieName.NAME_INSTID, "1");
+        // the scheduled tasks run without a request, so there is no context to
+        // ask for the instance - they work on the default instance
+        Context ctx = Context.current();
+        String instId = ctx == null ? "1" : ctx.cookieOrDefault(CookieName.NAME_INSTID, "1");
         return getAdminClient(instId);
     }
 

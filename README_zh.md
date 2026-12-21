@@ -194,6 +194,7 @@ java -jar apisixWeb-1.0.0.jar cli jwt
 | --spring.datasource.url      | 数据源 url                         |                 |
 | --spring.datasource.username | 数据源 username                    |                 |
 | --spring.datasource.password | 数据源 password                    |                 |
+| --solon.scheduling.job.cert-renew.cron | 证书续签任务的 cron        | 0 0 2 * * ?     |
 
 Supports environment variables
 
@@ -234,3 +235,26 @@ apisix 上的效果：管理接口里能查到变更，代理端口上也能真�
 
 `e2e` 工作流会在每次 push 到 `main` 或 `feat/**` 分支、每次 pull request 时
 自动跑同样的用例，也可以在 Actions 页面手动触发。
+
+### 数据库
+
+app 支持的每种数据库都有自己的检查脚本：迁移脚本必须在每种数据库上都能跑通，
+app 也必须能在它们建出来的表结构上正常启动。
+
+```bash
+# 需要 docker、jdk 21，并保证 35432、33306、38081、38082、38083 端口空闲
+./scripts/e2e/verify-databases.sh
+```
+
+脚本会在 docker 里起一个 postgres 和一个 mysql 5.7，让 app 去迁移它们，再向 app
+索要迁移里带出来的数据——初始化的管理员账号和初始化的实例。迁移被悄悄跳过的
+数据库看起来一切正常，其实表根本没建。
+
+| 变量                                 | 说明                                    |
+|--------------------------------------|-----------------------------------------|
+| E2E_JAR                             | 被测的 apisixWeb jar，缺省用 target/ 下的构建产物 |
+| E2E_DB_MODE=external                | 用环境里的数据库，不用 docker 拉起       |
+| PG_URL / PG_USER / PG_PASS          | postgres 连接信息                        |
+| MYSQL_URL / MYSQL_USER / MYSQL_PASS | mysql 连接信息                           |
+
+`e2e` 工作流里的 `e2e-db` 任务用 Actions 的 service 容器跑同样的脚本。

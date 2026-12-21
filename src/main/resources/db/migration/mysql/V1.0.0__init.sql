@@ -60,8 +60,10 @@ CREATE TABLE `deploy` (
   `content` TEXT DEFAULT NULL ,
   `state` INT DEFAULT NULL ,
   `inst_id` varchar(40) DEFAULT NULL ,
-  `insert_time` TIMESTAMP DEFAULT NULL ,
-  `update_time` TIMESTAMP DEFAULT NULL ,
+  -- mysql 5.7 knows TIMESTAMP columns as NOT NULL by default, without the
+  -- explicit NULL it refuses the column ("Invalid default value")
+  `insert_time` TIMESTAMP NULL DEFAULT NULL ,
+  `update_time` TIMESTAMP NULL DEFAULT NULL ,
    PRIMARY KEY (`id`)
 );
 

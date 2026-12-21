@@ -27,7 +27,6 @@ apisix_image="${apisix_image:-apache/apisix:3.16.0-debian}"
 httpbin_image="${httpbin_image:-mccutchen/go-httpbin@sha256:873b4fdb27fe7cc66fa12cb9362574e1b0bf31df7ca8a71b2502988327a0b8a4}"
 silo_image="${silo_image:-pgsty/silo:RELEASE.2026-12-16T00-00-00Z}"
 silo_mc_image="${silo_mc_image:-pgsty/mc:RELEASE.2026-12-16T00-00-00Z}"
-
 etcd_name="${etcd_name:-e2e-etcd}"
 apisix_name="${apisix_name:-e2e-apisix}"
 httpbin_name="${httpbin_name:-e2e-httpbin}"
@@ -37,13 +36,12 @@ silo_name="${silo_name:-e2e-silo}"
 E2E_ETCD_PORT="${E2E_ETCD_PORT:-2379}"
 E2E_ETCD_PEER_PORT="${E2E_ETCD_PEER_PORT:-2380}"
 
+# the certificate renewal task runs at 2 am, the suite runs it every few seconds
+E2E_CERT_RENEW_CRON="${E2E_CERT_RENEW_CRON:-0/5 * * * * ?}"
+
 E2E_STACK_HOME="${E2E_STACK_HOME:-${E2E_TMP_DIR:-/tmp/apisixweb-e2e}}"
 E2E_APISIXWEB_PID=""
 E2E_JAR="${E2E_JAR:-}"
-
-# apisixWeb decodes jwt.secret as base64 before it turns it into a signing
-# key, so the value has to be a base64 string of at least 32 bytes
-E2E_JWT_SECRET="${E2E_JWT_SECRET:-$(printf '%s' 'apisixWeb-e2e-0123456789abcdefghijklmnopqrstuvwxyz-0123456789AB' | base64 | tr -d '\n')}"
 
 
 # ---------------------------------------------------------------------------
@@ -60,6 +58,36 @@ fun_stack_reset_dir() {
     mkdir -p "${dir}"
     find "${dir}" -mindepth 1 -delete >/dev/null 2>&1 || true
 }
+
+# fun_stack_port_in_use <port> - is something listening on the port
+#
+# The connection is opened in a subshell, so no file descriptor is left behind
+# in the caller.
+fun_stack_port_in_use() {
+    local port="$1"
+    (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null
+}
+
+# fun_stack_wait_port_free <port> [timeout_seconds]
+#
+# A container that is going away keeps its ports for a moment, starting the
+# next one too early ends in "Address already in use" - and apisix then loops
+# forever, because the socket file of the crashed attempt is still there.
+fun_stack_wait_port_free() {
+    local port="$1" timeout="${2:-30}" waited=0
+    while [ "${waited}" -lt "${timeout}" ]; do
+        if ! fun_stack_port_in_use "${port}"; then
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    fun_echo_warn "port ${port} is still in use after ${timeout}s"
+    return 1
+}
+
+# the ports apisix binds, they have to be free before it is started
+APISIX_STACK_PORTS="9080 9180 9443 9100"
 
 fun_stack_write_etcd_conf() {
     mkdir -p "${E2E_STACK_HOME}/etcd/etc/etcd"
@@ -131,6 +159,13 @@ fun_stack_up_etcd() {
     fun_stack_reset_dir "${E2E_STACK_HOME}/etcd/var/lib/etcd"
 
     fun_stack_rm "${etcd_name}"
+
+    # the ports of a previous run are still held for a moment
+    fun_stack_wait_port_free "${E2E_ETCD_PORT}" 30 \
+        || fun_echo_error "port ${E2E_ETCD_PORT} is busy, etcd will not start"
+    fun_stack_wait_port_free "${E2E_ETCD_PEER_PORT}" 30 \
+        || fun_echo_error "port ${E2E_ETCD_PEER_PORT} is busy, etcd will not start"
+
     docker run -d --name "${etcd_name}" \
         --restart always \
         --net host \
@@ -148,6 +183,14 @@ fun_stack_up_apisix() {
     fun_stack_write_apisix_conf
 
     fun_stack_rm "${apisix_name}"
+
+    # the ports of a previous run are still held for a moment
+    local port
+    for port in ${APISIX_STACK_PORTS}; do
+        fun_stack_wait_port_free "${port}" 30 \
+            || fun_echo_error "port ${port} is busy, apisix will not start"
+    done
+
     docker run -d --name "${apisix_name}" \
         --restart always \
         --net host \
@@ -216,10 +259,13 @@ fun_stack_up_apisixweb() {
     # from the same state
     fun_stack_reset_dir "${E2E_STACK_HOME}/home"
 
+    # the certificate renewal normally runs at 2 am, the suite wants to see it
+    # work - the job is named, so its schedule can be changed
     nohup java -jar "${E2E_JAR}" \
         --server.port="${APISIXWEB_PORT:-28080}" \
         --project.home="${E2E_STACK_HOME}/home" \
         --jwt.secret="${E2E_JWT_SECRET}" \
+        --solon.scheduling.job.cert-renew.cron="${E2E_CERT_RENEW_CRON}" \
         > "${E2E_LOG_DIR}/apisixweb.log" 2>&1 &
 
     E2E_APISIXWEB_PID=$!
@@ -262,6 +308,13 @@ fun_stack_down() {
     fun_stack_rm "${silo_name}"
     fun_stack_rm "${apisix_name}"
     fun_stack_rm "${etcd_name}"
+
+    # the ports are released a moment after the containers are gone, the next
+    # run waits for them
+    local port
+    for port in ${APISIX_STACK_PORTS} ${E2E_ETCD_PORT} ${E2E_ETCD_PEER_PORT}; do
+        fun_stack_wait_port_free "${port}" 30 >/dev/null 2>&1 || true
+    done
 }
 
 fun_stack_dump_logs() {

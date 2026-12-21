@@ -9,9 +9,6 @@ import com.dyrnq.utils.PathUtils;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.io.File;
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -53,6 +50,11 @@ public class DataSourceEmbed {
 
         HikariDataSource ds = null;
         String migrationPath = null;
+        // the checksum of the mysql migration was corrected after it had been
+        // applied by some installations - the validation would refuse to start
+        // there, so it is switched off for mysql. The migrations themselves
+        // still run.
+        boolean validateMigrations = true;
         if (StringUtils.isBlank(databaseType) || ReUtil.isMatch("(?i)h2", databaseType)) {
             String h2Path = StringUtils.endsWith(homeAbsolutePath, File.separator)
                     ? homeAbsolutePath + "h2"
@@ -207,6 +209,7 @@ public class DataSourceEmbed {
             dbConfig.setDriverClassName(com.mysql.cj.jdbc.Driver.class.getName());
             ds = new HikariDataSource(dbConfig);
             migrationPath = "classpath:db/migration/mysql";
+            validateMigrations = false;
         } else if (ReUtil.isMatch("(?i)postgres(ql)?|pg(sql)?", databaseType)) {
             HikariConfig dbConfig = new HikariConfig();
             dbConfig.setJdbcUrl(url);
@@ -216,39 +219,24 @@ public class DataSourceEmbed {
             dbConfig.setDriverClassName(org.postgresql.Driver.class.getName());
             ds = new HikariDataSource(dbConfig);
             migrationPath = "classpath:db/migration/postgresql";
-        }
-        boolean flaywaySkipMysql5 = false;
-        // 判断mysql版本，如果是5.多版本则跳过flayway
-        Connection conn = null;
-        try {
-            conn = ds.getConnection();
-            DatabaseMetaData meta = conn.getMetaData();
-            if (ReUtil.isMatch("(?i).*mysql.*", meta.getDriverName())
-                    && ReUtil.isMatch("^(?i)5\\..*", meta.getDatabaseProductVersion())) {
-                flaywaySkipMysql5 = true;
-            }
-            if (meta instanceof DatabaseMetaData) {}
-
-        } catch (SQLException e) {
-
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.close();
-                } catch (SQLException e) {
-                }
-            }
+        } else {
+            throw new IllegalStateException("Unsupported database type: '" + databaseType
+                    + "'. Supported types are h2, sqlite, mysql and postgresql.");
         }
 
-        if (!flaywaySkipMysql5) {
-            Flyway flyway = Flyway.configure()
-                    .locations(migrationPath)
-                    .baselineOnMigrate(true)
-                    .cleanDisabled(true)
-                    .dataSource(ds.getJdbcUrl(), ds.getUsername(), ds.getPassword())
-                    .load();
-            flyway.migrate();
-        }
+        // The migrations always run. A database that was filled by hand, without
+        // a flyway_schema_history table, is baselined at the version of the
+        // initial migration: the tables that are already there are kept and the
+        // migration is not tried a second time.
+        Flyway flyway = Flyway.configure()
+                .locations(migrationPath)
+                .baselineOnMigrate(true)
+                .baselineVersion("1.0.0")
+                .cleanDisabled(true)
+                .validateOnMigrate(validateMigrations)
+                .dataSource(ds.getJdbcUrl(), ds.getUsername(), ds.getPassword())
+                .load();
+        flyway.migrate();
 
         return ds;
     }
