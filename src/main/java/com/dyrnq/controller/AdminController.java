@@ -2,6 +2,7 @@ package com.dyrnq.controller;
 
 import cn.hutool.json.JSONUtil;
 import com.dyrnq.CfgExtractor;
+import com.dyrnq.Constants;
 import com.dyrnq.service.CertService;
 import com.dyrnq.service.MonitorService;
 import enumeration.Approach;
@@ -132,7 +133,7 @@ public class AdminController extends BaseController {
         model.put("jsrandom", System.currentTimeMillis());
         model.put("cookieMap", ctx.cookieMap());
         model.put("cookName", "{\"token\":\"TOKEN\",\"instId\":\"instId\"}");
-        model.put("cfg", "{ \"pageLimit\":10, \"pageLimits\":[10,20,50,100,1000], \"aceMode\": \"yaml\" }");
+        model.put("cfg", Constants.ADMIN_CFG);
         return model;
     }
 

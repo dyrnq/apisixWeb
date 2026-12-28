@@ -3,6 +3,7 @@ package com.dyrnq.filter;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.dyrnq.CfgExtractor;
+import com.dyrnq.Constants;
 import com.dyrnq.CookieName;
 import com.dyrnq.utils.VersionUtils;
 import java.util.HashMap;
@@ -54,7 +55,7 @@ public class AppFilter implements Filter {
         cookName.put("instId", CookieName.NAME_INSTID);
         ctx.attrSet("projectName", projectName);
         ctx.attrSet("cookName", JSONUtil.toJsonStr(cookName));
-        ctx.attrSet("cfg", "{ \"pageLimit\":10, \"pageLimits\":[10,20,50,100,1000], \"aceMode\": \"yaml\" }");
+        ctx.attrSet("cfg", Constants.ADMIN_CFG);
         ctx.attrSet("ctx", getCtxStr(ctx));
         ctx.attrSet("currentVersion", VersionUtils.getVersion());
         ctx.attrSet("gitRevision", VersionUtils.getGitRevision());

@@ -11,6 +11,7 @@ import com.google.gson.ToNumberPolicy;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -29,6 +30,17 @@ public abstract class BaseClient {
     public static final String SDK_VERSION = "0.1.0";
     public static final String QUERY_PARAMS_PAGE = "page";
     public static final String QUERY_PARAMS_PAGE_SIZE = "page_size";
+
+    /**
+     * APISIX answers a 400 for a page_size outside [10, 500], and it drops the
+     * paging silently when one of the two paging parameters is missing. Both
+     * of them are therefore always sent with a value apisix accepts.
+     */
+    public static final int PAGE_SIZE_MIN = 10;
+
+    public static final int PAGE_SIZE_MAX = 500;
+    public static final int PAGE_DEFAULT = 1;
+    public static final int PAGE_SIZE_DEFAULT = 10;
     static Logger logger = LoggerFactory.getLogger(AdminClient.class);
     private final Profile profile;
     private final Credential credential;
@@ -57,7 +69,47 @@ public abstract class BaseClient {
         //
         //        return URLEncodedUtils.format(nameValuePairs, StandardCharsets.UTF_8);
 
-        return UrlQuery.of(params, false).build(StandardCharsets.UTF_8);
+        Map<String, String> query = new HashMap<>(params);
+        String page = query.get(QUERY_PARAMS_PAGE);
+        String pageSize = query.get(QUERY_PARAMS_PAGE_SIZE);
+        query.put(QUERY_PARAMS_PAGE, String.valueOf(normalizePage(page)));
+        query.put(QUERY_PARAMS_PAGE_SIZE, String.valueOf(normalizePageSize(pageSize)));
+
+        return UrlQuery.of(query, false).build(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The page number - a value that cannot be read or is below one counts as
+     * the first page.
+     */
+    public static int normalizePage(String page) {
+        int value = parseInt(page, PAGE_DEFAULT);
+        return value < 1 ? 1 : value;
+    }
+
+    /**
+     * The size of a page - clamped into the range apisix accepts.
+     */
+    public static int normalizePageSize(String pageSize) {
+        int value = parseInt(pageSize, PAGE_SIZE_DEFAULT);
+        if (value < PAGE_SIZE_MIN) {
+            return PAGE_SIZE_MIN;
+        }
+        if (value > PAGE_SIZE_MAX) {
+            return PAGE_SIZE_MAX;
+        }
+        return value;
+    }
+
+    private static int parseInt(String value, int fallback) {
+        if (StringUtils.isBlank(value)) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     public Profile getProfile() {
