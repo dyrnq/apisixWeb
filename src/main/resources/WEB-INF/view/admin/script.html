@@ -34,6 +34,20 @@
   var cfg = ${cfg};
   var COOK_NAME = ${cookName};
 
+  // apisix only accepts a page_size between 10 and 500, a list endpoint
+  // answers a 400 for anything outside of it. The pages used to offer 1000,
+  // the value that is left over in the browser is corrected here.
+  (function () {
+    var saved = localStorage.getItem('pageLimit');
+    if (saved === null) {
+      return;
+    }
+    var savedLimit = parseInt(saved, 10);
+    if (isNaN(savedLimit) || savedLimit < 10 || savedLimit > 500) {
+      localStorage.setItem('pageLimit', cfg.pageLimit);
+    }
+  })();
+
   if (document.getElementById("editor")) {
 
       var path = window.location.pathname;
