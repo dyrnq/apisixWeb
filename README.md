@@ -228,7 +228,7 @@ proxy port has to serve the traffic.
 The suite starts etcd, apisix, an upstream, an object storage and apisixWeb
 itself, and removes them again when it is done.
 
-The suite has 21 cases:
+The suite has 22 cases:
 
 | Case                       | What it checks                                                    |
 |----------------------------|-------------------------------------------------------------------|
@@ -253,6 +253,7 @@ The suite has 21 cases:
 | 19-plugins-data-plane      | the plugins really change the answer of the proxy                 |
 | 20-errors                  | the app reports a failure instead of saying ok                    |
 | 21-paging                  | the paging of the list endpoints stays inside what apisix takes  |
+| 22-credential-paging       | the credentials are paged, with a consumer and without one      |
 
 | Variable                 | Meaning                                                     |
 |--------------------------|-------------------------------------------------------------|

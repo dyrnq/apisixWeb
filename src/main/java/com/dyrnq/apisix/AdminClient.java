@@ -386,6 +386,15 @@ public class AdminClient extends BaseClient {
         return new CredentialClient(getProfile(), username).list();
     }
 
+    /**
+     * A page of the credentials of one consumer - apisix pages them like it
+     * pages every other list.
+     */
+    public Multi<Credential> queryCredentials(String username, String page, String page_size)
+            throws ApisixSDKException {
+        return new CredentialClient(getProfile(), username).query(page, page_size);
+    }
+
     public List<Credential> listAllCredentials() throws ApisixSDKException {
         return CredentialClient.listAll(getProfile());
     }

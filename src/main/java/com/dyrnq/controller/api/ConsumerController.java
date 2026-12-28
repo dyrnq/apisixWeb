@@ -5,6 +5,8 @@ import com.dyrnq.apisix.domain.Consumer;
 import com.dyrnq.apisix.response.Multi;
 import com.dyrnq.controller.PageResult;
 import com.dyrnq.service.op.Factory;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.noear.solon.annotation.Controller;
@@ -51,6 +53,28 @@ public class ConsumerController extends ApiController {
         } catch (ApisixSDKException e) {
             logger.error(e.getMessage(), e);
             return PageResult.failure(e.getMessage());
+        }
+    }
+
+    /**
+     * The consumers as a list of choices - the pages that filter by a
+     * consumer ask for them.
+     */
+    @Mapping("dropdown")
+    public Result dropdown(Context ctx) {
+        try {
+            List<Consumer> consumers = getAdminClient().listConsumers();
+            List<Map<String, String>> o = new ArrayList<>();
+            for (Consumer consumer : consumers) {
+                Map<String, String> m = new HashMap<>();
+                m.put("title", consumer.getUsername());
+                m.put("id", consumer.getUsername());
+                o.add(m);
+            }
+            return Result.succeed(o);
+        } catch (ApisixSDKException e) {
+            logger.error(e.getMessage(), e);
+            return Result.failure(e.getMessage());
         }
     }
 }

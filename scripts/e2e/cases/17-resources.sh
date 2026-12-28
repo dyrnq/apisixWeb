@@ -127,7 +127,7 @@ fun_assert_eq "200" "${E2E_HTTP_STATUS}" "the credential is known to the apisix 
 fun_assert_json "${E2E_HTTP_BODY}" ".value.plugins[\"basic-auth\"].username" "e2e-user" \
     "apisix stored the plugin of the credential"
 
-fun_api_get "/api/credential"
+fun_api_get "/api/credential?username=${credential_consumer}"
 fun_assert_eq "200" "${E2E_HTTP_STATUS}" "listing the credentials answers 200"
 fun_assert_json_contains "${E2E_HTTP_BODY}" "[.data[].id]" "${credential_id}" \
     "the new credential is in the list"

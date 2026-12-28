@@ -31,6 +31,9 @@ silo_image="${silo_image:-pgsty/silo:RELEASE.2026-12-16T00-00-00Z}"
 silo_mc_image="${silo_mc_image:-pgsty/mc:RELEASE.2026-12-16T00-00-00Z}"
 # a tcp echo server, the upstream of the stream route case
 echo_image="${echo_image:-alpine/socat}"
+# a tiny image that runs as root, it empties the data dirs that the
+# containers have written
+cleanup_image="${cleanup_image:-alpine/socat}"
 etcd_name="${etcd_name:-e2e-etcd}"
 apisix_name="${apisix_name:-e2e-apisix}"
 httpbin_name="${httpbin_name:-e2e-httpbin}"
@@ -63,10 +66,20 @@ fun_stack_rm() {
 }
 
 # fun_stack_reset_dir <dir> - empty a directory without removing the directory
+#
+# The data of etcd is written by the container, so the files in it belong to
+# root and the user that runs the suite cannot delete them. A container that
+# runs as root empties the directory when the plain delete did not get
+# everything - a run has to start from the same state as the one before it.
 fun_stack_reset_dir() {
     local dir="$1"
     mkdir -p "${dir}"
     find "${dir}" -mindepth 1 -delete >/dev/null 2>&1 || true
+
+    if [ -n "$(find "${dir}" -mindepth 1 -maxdepth 1 2>/dev/null)" ]; then
+        docker run --rm --entrypoint sh -v "${dir}:/d" "${cleanup_image}" \
+            -c 'rm -rf /d/*' >/dev/null 2>&1 || true
+    fi
 }
 
 # the port helpers live in lib.sh, the database backends use them as well:

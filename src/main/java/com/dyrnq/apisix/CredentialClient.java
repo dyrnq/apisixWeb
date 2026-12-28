@@ -8,7 +8,9 @@ import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * APISIX Credential API client.
@@ -64,6 +66,28 @@ public class CredentialClient extends BaseClient {
             else throw new ApisixSDKException(e.getMessage());
         }
         return this.arrangeMulti(rsp.getNodes());
+    }
+
+    /**
+     * The credentials of one consumer, a page of them.
+     *
+     * <p>The credentials of a consumer are a list of their own in apisix, so
+     * they are paged like every other list. Both paging parameters have to
+     * be sent - apisix drops the paging when one of them is missing.
+     */
+    public Multi<Credential> query(String page, String pageSize) throws ApisixSDKException {
+        Multi<Credential> rsp;
+        try {
+            Map<String, String> paramsMap = new HashMap<>();
+            paramsMap.put(QUERY_PARAMS_PAGE, page);
+            paramsMap.put(QUERY_PARAMS_PAGE_SIZE, pageSize);
+            Type type = new TypeToken<Multi<Credential>>() {}.getType();
+            rsp = gson.fromJson(this.doRequest(null, HttpMethod.REQ_GET, path(), mapToQueryString(paramsMap)), type);
+        } catch (JsonSyntaxException | ApisixSDKException e) {
+            if (e instanceof ApisixSDKException) throw e;
+            else throw new ApisixSDKException(e.getMessage());
+        }
+        return rsp;
     }
 
     public Credential put(String id, Credential obj) throws ApisixSDKException {
