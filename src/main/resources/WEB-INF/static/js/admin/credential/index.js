@@ -161,6 +161,66 @@ layui.use(function () {
     },
   })
 
+  // the consumers the credentials belong to - the list is filtered by the
+  // consumer that is picked here
+  function escapeHtml(text) {
+    if (text === null || text === undefined) {
+      return ''
+    }
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
+  $.ajax({
+    type: 'GET',
+    url: ctx + '/api/consumer/dropdown',
+    dataType: 'json',
+    success: function (data) {
+      if (data.code == 200 && data.data) {
+        var options = '<option value="">' + escapeHtml(credentialStr.allConsumers) + '</option>'
+        for (var i = 0; i < data.data.length; i++) {
+          var item = data.data[i]
+          options += '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.title) + '</option>'
+        }
+        $('#consumerSelect').html(options)
+        form.render('select')
+      }
+    },
+    error: function () {
+      layer.alert(commonStr.errorInfo)
+    },
+  })
+
+  form.on('submit(demo-table-search)', function (data) {
+    var where = {}
+    if (data.field.username) {
+      where.username = data.field.username
+    }
+    // reload the table from the first page
+    table.reload('demo', {
+      page: {
+        curr: 1,
+      },
+      where: where,
+    })
+    return false
+  })
+
+  $('#searchClear').click(function () {
+    $('#consumerSelect').val('')
+    form.render('select')
+    table.reload('demo', {
+      page: {
+        curr: 1,
+      },
+      where: {},
+    })
+  })
+
   table.on('toolbar(test)', function (obj) {
     var checkStatus = table.checkStatus(obj.config.id)
     switch (obj.event) {
